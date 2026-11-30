@@ -19,7 +19,7 @@ import {InventoryApi} from '../data-access/inventory.api';
 import {parseApiDecimal,toApiDecimal} from '../../../shared/formatting';
 import {GcEntryUnitSelect} from '../components/entry-unit-select';
 import type {EntryOption} from '../data-access/inventory.models';
-import {type CostMode,entryCostPayload,entryPreview,entryUnitName,entryUnitPayload} from '../data-access/entry-units';
+import {type CostMode,defaultCostMode,entryCostPayload,entryPreview,entryUnitName,entryUnitPayload} from '../data-access/entry-units';
 type Operation='opening'|'inbound'|'outbound'|'waste'|'consume';
 @Component({
  selector:'gc-inventory-operation-page',
@@ -47,7 +47,7 @@ type Operation='opening'|'inbound'|'outbound'|'waste'|'consume';
      <legend>2. Artículo y ubicación</legend>
      <div class="inv-grid">
       <gc-inventory-picker id="manual-art" label="Artículo" kind="article" [value]="articleId()"
-       (valueChange)="articleId.set($event);lotId.set('');newRequestKey()"/>
+       (valueChange)="articleId.set($event);lotId.set('');costModeChosen=false;newRequestKey()"/>
       <gc-inventory-picker id="manual-warehouse" label="Almacén" kind="warehouse"
        [branchId]="url.filters().sucursalId" [value]="warehouseId()"
        (valueChange)="warehouseId.set($event);locationId.set('');newRequestKey()"/>
@@ -64,15 +64,16 @@ type Operation='opening'|'inbound'|'outbound'|'waste'|'consume';
      @if(kind()!=='consume'){
       <div class="inv-grid">
        <gc-entry-unit-select id="manual-unit" [branchId]="url.filters().sucursalId"
-        [articleId]="articleId()" (optionChange)="unit.set($event);newRequestKey()"
+        [articleId]="articleId()" [preselect]="kind()==='opening'||kind()==='inbound'"
+        (optionChange)="chooseUnit($event)"
         (baseChange)="baseUnit.set($event)"/>
        @if(kind()==='opening'||kind()==='inbound'){
         <div class="inv-field inv-cost-mode" role="radiogroup" aria-label="Cómo escribir el costo">
          <span class="inv-label">Costo</span>
          <label><input type="radio" name="manual-cost-mode" [checked]="costMode()==='total'"
-          (change)="costMode.set('total');newRequestKey()"/> Total pagado</label>
+          (change)="chooseCostMode('total')"/> Total pagado</label>
          <label><input type="radio" name="manual-cost-mode" [checked]="costMode()==='unit'"
-          (change)="costMode.set('unit');newRequestKey()"/> Por {{unitName()}}</label>
+          (change)="chooseCostMode('unit')"/> Por {{unitName()}}</label>
         </div>
        }
       </div>
@@ -146,6 +147,16 @@ export class GcInventoryOperationPage {
   return entryPreview(this.unit(),this.baseUnit(),v.cantidad,entry?v.costoUnitario||undefined:undefined,
    entry?this.costMode():'unit');
  });
+ /** Once the person picks how to write the cost, changing the unit keeps their choice. */
+ protected costModeChosen=false;
+ protected chooseUnit(option:EntryOption|null){
+  this.unit.set(option);
+  if(!this.costModeChosen)this.costMode.set(defaultCostMode(option));
+  this.newRequestKey();
+ }
+ protected chooseCostMode(mode:CostMode){
+  this.costModeChosen=true;this.costMode.set(mode);this.newRequestKey();
+ }
  private key=crypto.randomUUID();
  protected newRequestKey(){this.key=crypto.randomUUID()}
  protected readonly form=new FormGroup({
@@ -201,7 +212,7 @@ export class GcInventoryOperationPage {
       ...(type==='opening'||type==='inbound'?entryCostPayload(cost,this.costMode()):{})})));
   if(!result)return;
   if(!result.ok){if(result.reason==='error')this.error.set(gcErrorMessage(result.error));return}
-  this.form.reset();this.articleId.set('');this.warehouseId.set('');this.unit.set(null);
+  this.form.reset();this.articleId.set('');this.warehouseId.set('');this.unit.set(null);this.costModeChosen=false;
   this.locationId.set('');this.lotId.set('');
   this.notice.show('Movimiento contabilizado.','success');
   await this.router.navigate(['/inventory/operations/movements'],{queryParams:{sucursalId:this.url.filters().sucursalId}});

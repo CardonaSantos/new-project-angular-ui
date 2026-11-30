@@ -3,7 +3,7 @@ import {firstValueFrom} from 'rxjs';
 import {GcSearchSelect} from '../../../design-system/forms/gc-search-select';
 import {InventoryApi} from '../data-access/inventory.api';
 import type {EntryOption} from '../data-access/inventory.models';
-import {entryOptionKey,entryOptionLabel} from '../data-access/entry-units';
+import {defaultEntryOption,entryOptionKey,entryOptionLabel} from '../data-access/entry-units';
 
 /**
  * «Se compra en»: the article's base unit, compatible units (L, kg, lb…) and its purchase
@@ -26,7 +26,9 @@ export class GcEntryUnitSelect{
  readonly branchId=input('');
  readonly articleId=input('');
  readonly disabled=input(false);
- /** Chosen option; the base unit when the article changes. */
+ /** Open on the article's only purchase presentation. Off for outbound and waste. */
+ readonly preselect=input(true);
+ /** Chosen option; `defaultEntryOption` when the article changes. */
  readonly optionChange=output<EntryOption|null>();
  /** The article's base unit, for labels and previews. */
  readonly baseChange=output<EntryOption|null>();
@@ -41,11 +43,11 @@ export class GcEntryUnitSelect{
  private generation=0;
  constructor(){
   effect(()=>{
-   const branch=this.branchId(),article=this.articleId();
-   untracked(()=>void this.load(branch,article));
+   const branch=this.branchId(),article=this.articleId(),preselect=this.preselect();
+   untracked(()=>void this.load(branch,article,preselect));
   });
  }
- private async load(branch:string,article:string){
+ private async load(branch:string,article:string,preselect:boolean){
   const gen=++this.generation;
   this.options.set([]);this.selected.set('');
   this.optionChange.emit(null);this.baseChange.emit(null);
@@ -56,8 +58,9 @@ export class GcEntryUnitSelect{
    if(gen!==this.generation)return;
    this.options.set(rows);
    const base=rows.find(o=>o.tipo==='BASE')??null;
-   this.selected.set(base?entryOptionKey(base):'');
-   this.baseChange.emit(base);this.optionChange.emit(base);
+   const chosen=defaultEntryOption(rows,preselect);
+   this.selected.set(chosen?entryOptionKey(chosen):'');
+   this.baseChange.emit(base);this.optionChange.emit(chosen);
   }catch{
    // Without options the entry stays in the base unit, exactly as before.
   }finally{if(gen===this.generation)this.loading.set(false)}
