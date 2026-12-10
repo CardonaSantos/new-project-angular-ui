@@ -1,4 +1,5 @@
 import {Component,computed,HostListener,inject,OnInit,signal} from '@angular/core';
+import {isLinePrepared} from '../data-access/order-line-state';
 import {DatePipe} from '@angular/common';
 import {CdkTrapFocus} from '@angular/cdk/a11y';
 import {ActivatedRoute,RouterLink} from '@angular/router';
@@ -118,7 +119,11 @@ import {money,operationKey,qtyText,safeQuantity,statusText,orderFriendlyError} f
            Editar
           </button>
          }
-         <button type="button" [disabled]="actionBusy()" (click)="beginCancelLine(line)">Cancelar línea</button>
+         @if(prepared(line)){
+          <small class="ord-muted">Ya se preparó: la línea no se puede cancelar.</small>
+         }@else{
+          <button type="button" [disabled]="actionBusy()" (click)="beginCancelLine(line)">Cancelar línea</button>
+         }
         </div>
        }
       </article>
@@ -348,6 +353,7 @@ export class GcOrdersDetailPage implements OnInit {
  }
 
  protected sent(line:OrderLine){return Number(line.cantidadEnviada)>0}
+ protected prepared(line:OrderLine){return isLinePrepared(line)}
  protected async load(){
   const id=this.route.snapshot.paramMap.get('id');if(!id)return;
   const generation=++this.loadGeneration;
@@ -453,7 +459,9 @@ export class GcOrdersDetailPage implements OnInit {
  protected async confirmCancel(){
   const o=this.order(),target=this.cancelTarget();if(!o||!target||this.reason().trim().length<5)return;
   if(!await this.dialog.confirm({title:'Confirmar cancelación',
-   message:'La cancelación afecta al pedido y puede requerir autorización de un supervisor.',
+   message:target==='order'
+    ?'La cancelación afecta al pedido y puede requerir autorización de un supervisor.'
+    :'La línea se cancelará y se quitará del total del pedido.',
    danger:true,confirmText:'Cancelar'}))return;
   if(target==='order'){
    await this.perform(()=>firstValueFrom(this.api.cancel(o.id,this.reason().trim(),this.classification()||undefined)));
