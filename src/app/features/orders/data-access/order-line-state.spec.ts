@@ -1,4 +1,4 @@
-import {isLinePrepared} from './order-line-state';
+import {canCancelLine,isLinePrepared,orderHasPayments} from './order-line-state';
 import type {KitchenLine,OrderLine} from './orders.models';
 
 const ticket=(over:Partial<KitchenLine>={}):KitchenLine=>({id:'k1',comandaId:'c1',ordenLineaId:'l1',
@@ -28,5 +28,21 @@ describe('Order line: can it still be cancelled',()=>{
   const dessert={nombre:'Pie',producto:{nombre:'Pie',tipo:'INVENTARIABLE'}};
   expect(isLinePrepared(line({cantidadEnviada:'1.000',variante:dessert}))).toBe(true);
   expect(isLinePrepared(line({cantidadEnviada:'0',variante:dessert}))).toBe(false);
+ });
+});
+
+describe('Order line: cancelling a prepared line depends on payments',()=>{
+ const prepared=line({cantidadEnviada:'1.000',comandaLineasComoOrdenLinea:[ticket({cantidadPreparada:'1.000'})]});
+ const bill=(pagado:string)=>({cuentasComoOrden:[{id:'a1',estado:'ABIERTA',total:'202.00',pagado}]});
+ it('allows a prepared line while nothing was charged',()=>{
+  expect(orderHasPayments(bill('0.00'))).toBe(false);
+  expect(canCancelLine(prepared,bill('0.00'))).toBe(true);
+ });
+ it('blocks a prepared line once something was charged',()=>{
+  expect(orderHasPayments(bill('50.00'))).toBe(true);
+  expect(canCancelLine(prepared,bill('50.00'))).toBe(false);
+ });
+ it('always allows a line that was not prepared',()=>{
+  expect(canCancelLine(line(),bill('50.00'))).toBe(true);
  });
 });
