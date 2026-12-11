@@ -4,11 +4,13 @@ export type AttemptState='PENDIENTE'|'CONFIRMADO'|'CANCELADO';
 export interface Page<T>{data:T[];meta:{page:number;limit:number;total:number;totalPages:number}}
 export interface CashRegister{id:string;sucursalId:string;codigo:string;nombre:string;activa:boolean}
 export interface CashMovement{id:string;turnoId:string;tipo:'INGRESO'|'EGRESO';monto:string;motivo:string;creadoEn:string}
+export interface MethodTotal{metodo:PaymentMethod;cantidad:number;total:string}
 export interface CashShift{
  id:string;cajaId:string;cajeroId:string;fondoInicial:string;fechaOperativa:string;
  abiertaEn:string;cerradaEn:string|null;efectivoCalculado?:string;
  efectivoEsperado?:string|null;efectivoContado?:string|null;diferencia?:string|null;
  notaCierre?:string|null;
+ cobrosPorMetodo?:MethodTotal[];
  caja?:CashRegister;movimientoCajasComoTurno?:CashMovement[];
 }
 export interface AccountLine{id:string;cuentaId:string;ordenLineaId:string;cantidadAsignada:string;

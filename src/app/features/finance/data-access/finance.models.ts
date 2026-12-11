@@ -47,6 +47,7 @@ export interface FinanceClosingSummary{
  sucursalId:string;fechaOperativa:string;zonaHoraria:string;horaCorteOperativo:string;
  periodoUtc:{desde:string;hastaExclusivo:string};
  ventas:{cantidad:number;total:string};cobros:{cantidad:number;total:string};
+ cobrosPorMetodo?:{metodo:'EFECTIVO'|'TARJETA'|'TRANSFERENCIA'|'OTRO';cantidad:number;total:string}[];
  reembolsos:{cantidad:number;total:string};pagosProveedor:{cantidad:number;total:string};
  gastosOperativos:{cantidad:number;total:string};
  libroFinanciero:{cantidadMovimientos:number;netoFirmado:string};
