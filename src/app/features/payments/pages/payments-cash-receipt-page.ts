@@ -8,7 +8,7 @@ import { PaymentsApi } from '../data-access/payments.api';
 import { PaymentsAccess } from '../data-access/payments-access';
 import { cashBreakdown } from '../data-access/cash-presentation';
 import { money, paymentError } from '../data-access/payments.helpers';
-import type { CashShift } from '../data-access/payments.models';
+import { methodLabel, type CashShift } from '../data-access/payments.models';
 import { parseApiDecimal } from '../../../shared/formatting';
 
 @Component({
@@ -59,6 +59,16 @@ import { parseApiDecimal } from '../../../shared/formatting';
             <strong>{{ money(shift.diferencia ?? '0') }}</strong>
           </div>
         </section>
+        @if (shift.cobrosPorMetodo?.length) {
+          <section class="pay-cash-receipt-values" aria-label="Cobros del turno por método">
+            @for (m of shift.cobrosPorMetodo; track m.metodo) {
+              <div>
+                <span>Cobrado en {{ methodName(m.metodo) }} ({{ m.cantidad }})</span
+                ><strong>{{ money(m.total) }}</strong>
+              </div>
+            }
+          </section>
+        }
         @if (parseApiDecimalSafe(shift.diferencia)) {
           <p class="pay-warn">
             @if (parseApiDecimalPositive(shift.diferencia)) {
@@ -95,6 +105,7 @@ export class GcPaymentsCashReceiptPage implements OnInit {
   protected readonly branch = inject(GcBranchContext);
   private readonly access = inject(PaymentsAccess);
   protected readonly money = money;
+  protected readonly methodName = methodLabel;
   protected readonly receipt = signal<CashShift | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');

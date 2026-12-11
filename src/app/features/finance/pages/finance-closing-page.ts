@@ -10,6 +10,7 @@ import {gcErrorMessage} from '../../../core/http/api-error';
 import {GcNotificationService} from '../../../core/ux/gc-notification.service';
 import {ConfirmDialogService} from '../../../design-system/confirm-dialog/confirm-dialog.service';
 import {formatCurrency,formatInstant} from '../../../shared/formatting';
+import {methodLabel} from '../../payments/data-access/payments.models';
 import {GcFinanceNav} from '../finance-nav';
 import {FinanceApi} from '../data-access/finance.api';
 import {FinanceAccess} from '../data-access/finance-access';
@@ -47,6 +48,9 @@ function yesterday():string{
     <dl class="fin-kv">
      <div><dt>Ventas</dt><dd>{{p.resumen.ventas.cantidad}} · {{formatCurrency(p.resumen.ventas.total)}}</dd></div>
      <div><dt>Cobros</dt><dd>{{p.resumen.cobros.cantidad}} · {{formatCurrency(p.resumen.cobros.total)}}</dd></div>
+     @for(m of p.resumen.cobrosPorMetodo??[];track m.metodo){
+      <div><dt>· Cobrado en {{methodName(m.metodo)}}</dt><dd>{{m.cantidad}} · {{formatCurrency(m.total)}}</dd></div>
+     }
      <div><dt>Reembolsos</dt><dd>{{p.resumen.reembolsos.cantidad}} · {{formatCurrency(p.resumen.reembolsos.total)}}</dd></div>
      <div><dt>Pagos a proveedor</dt><dd>{{p.resumen.pagosProveedor.cantidad}} · {{formatCurrency(p.resumen.pagosProveedor.total)}}</dd></div>
      <div><dt>Gastos operativos</dt><dd>{{p.resumen.gastosOperativos.cantidad}} · {{formatCurrency(p.resumen.gastosOperativos.total)}}</dd></div>
@@ -78,6 +82,7 @@ function yesterday():string{
  styleUrl:'../finance.scss'
 })
 export class GcFinanceClosingPage {
+ protected readonly methodName=methodLabel;
  protected readonly branch=inject(GcBranchContext);
  private readonly api=inject(FinanceApi);
  private readonly access=inject(FinanceAccess);
