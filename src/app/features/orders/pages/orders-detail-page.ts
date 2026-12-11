@@ -250,7 +250,7 @@ import {money,operationKey,qtyText,safeQuantity,statusText,orderFriendlyError} f
      @if(cancelTarget()==='order'){
       <gc-search-select id="order-cancel-class" label="Clasificación de cancelación"
        [items]="cancellationChoices" [value]="classification()"
-       placeholder="Seleccionar si hubo preparación" [searchable]="false"
+       placeholder="Opcional: si hubo preparación" [searchable]="false"
        (valueChange)="setClassification($event)"/>
       <p class="ord-note">Los ingredientes ya utilizados no se devuelven automáticamente al inventario.</p>
      }
@@ -466,7 +466,7 @@ export class GcOrdersDetailPage implements OnInit {
   const o=this.order(),target=this.cancelTarget();if(!o||!target||this.reason().trim().length<5)return;
   if(!await this.dialog.confirm({title:'Confirmar cancelación',
    message:target==='order'
-    ?'La cancelación afecta al pedido y puede requerir autorización de un supervisor.'
+    ?'La cancelación quita el pedido del total. Lo ya preparado no regresa al inventario.'
     :this.cancelLineMessage(o,target),
    danger:true,confirmText:'Cancelar'}))return;
   if(target==='order'){
