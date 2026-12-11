@@ -73,6 +73,9 @@ import {money,operationKey,qtyText,safeQuantity,statusText,orderFriendlyError} f
       @if(hasPendingLines()){
        <button type="button" (click)="send()" [disabled]="actionBusy()">Enviar a cocina</button>
       }
+      @if(o.modalidad==='MESA'&&o.ocupacionMesa){
+       <button type="button" (click)="beginMove()" [disabled]="actionBusy()">Cambiar de mesa</button>
+      }
       <button type="button" (click)="close()" [disabled]="actionBusy()||!readyToClose()">Cerrar pedido</button>
       <button class="ord-danger" type="button" (click)="beginCancel()" [disabled]="actionBusy()">Cancelar pedido</button>
      </div>
@@ -234,6 +237,21 @@ import {money,operationKey,qtyText,safeQuantity,statusText,orderFriendlyError} f
       <button type="button" (click)="closeEdit()" [disabled]="actionBusy()">Descartar</button></div>
     </section>
    }
+   @if(moving()){
+    <button type="button" class="ord-overlay" [disabled]="actionBusy()"
+     (click)="moving.set(false)" aria-label="Cerrar cambio de mesa"></button>
+    <section class="ord-customizer ord-detail-dialog" role="dialog" aria-modal="true"
+     aria-labelledby="order-move-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+     <div class="ord-heading"><h2 id="order-move-title">Cambiar de mesa</h2>
+      <button type="button" (click)="moving.set(false)" [disabled]="actionBusy()">Cerrar</button></div>
+     <p class="ord-note">Mesa actual: {{o.ocupacionMesa?.mesa?.numero}}. Solo se muestran mesas libres.</p>
+     <gc-search-select id="order-move-table" label="Mesa nueva" [items]="freeTables()"
+      [value]="moveTarget()" placeholder="Elegir una mesa libre" (valueChange)="moveTarget.set($event)"/>
+     <div class="ord-actions"><button class="ord-primary" type="button"
+      [disabled]="!moveTarget()||actionBusy()" (click)="confirmMove()">Mover pedido</button>
+      <button type="button" (click)="moving.set(false)" [disabled]="actionBusy()">Volver</button></div>
+    </section>
+   }
    @if(cancelTarget()){
     <button type="button" class="ord-overlay" [disabled]="actionBusy()"
      (click)="closeCancel()" aria-label="Cerrar cancelación"></button>
@@ -283,6 +301,8 @@ export class GcOrdersDetailPage implements OnInit {
  protected readonly showAdd=signal(false);protected readonly showNotes=signal(false);
  protected readonly editItem=signal<OrderLine|null>(null);
  protected readonly editQty=signal('1');protected readonly editDiscount=signal('0');protected readonly editNotes=signal('');
+ protected readonly moving=signal(false);protected readonly moveTarget=signal('');
+ protected readonly freeTables=signal<{id:string;label:string}[]>([]);
  protected readonly cancelTarget=signal('');protected readonly reason=signal('');
  protected readonly classification=signal<CancellationClass|''>('');
  protected readonly menu=signal<CatalogBranchMenu|null>(null);
@@ -449,6 +469,20 @@ export class GcOrdersDetailPage implements OnInit {
  }
  protected setClassification(value:string){
   this.classification.set(CANCELLATION_CLASSES.find(x=>x.id===value)?.id??'');
+ }
+ protected async beginMove(){
+  const o=this.order();if(!o)return;
+  this.error.set(null);this.moveTarget.set('');
+  try{
+   const tables=await firstValueFrom(this.api.tables(o.sucursalId));
+   this.freeTables.set(tables.filter(t=>t.activa&&!t.ocupacion).map(t=>({id:t.id,label:t.sala.nombre+' · Mesa '+t.numero})));
+   this.moving.set(true);
+  }catch(e){this.error.set(orderFriendlyError(e))}
+ }
+ protected async confirmMove(){
+  const o=this.order(),target=this.moveTarget();if(!o||!target)return;
+  await this.perform(()=>firstValueFrom(this.api.moveTable(o.id,target)));
+  if(!this.error())this.moving.set(false);
  }
  protected beginCancel(){
   this.editItem.set(null);this.cancelTarget.set('order');this.reason.set('');this.classification.set('');

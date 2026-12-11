@@ -85,6 +85,9 @@ export class OrdersApi{
  cancel(id:string,motivo:string,clasificacion?:CancellationClass){
   return this.http.post<OrderDetail>(orderPaths.order(id)+'/cancel',{motivo,...(clasificacion?{clasificacion}:{})},mutationOptions);
  }
+ moveTable(id:string,mesaId:string){
+  return this.http.post<OrderDetail>(orderPaths.order(id)+'/move-table',{mesaId},mutationOptions);
+ }
  close(id:string){return this.http.post<OrderDetail>(orderPaths.order(id)+'/close',{},mutationOptions)}
  // Tables: 7 endpoints
  rooms(sucursalId:string){return this.http.get<Room[]>(orderPaths.rooms,params({sucursalId}))}
