@@ -14,6 +14,9 @@ export const qtyText=(value:string)=>{
 export const openTableOrders=(table:TableRecord)=>
  (table.ocupacion?.ordenesComoOcupacionMesa??[]).filter(order=>order.estado==='ABIERTA');
 export const modeText=(v:OrderMode)=>modeLabel(v);
+/** Short label for printed slips: what the kitchen needs to know at a glance. */
+export const ticketModeText=(v:OrderMode)=>
+ ({MESA:'Mesa',MOSTRADOR:'Mostrador',PARA_LLEVAR:'Para llevar',DELIVERY:'A domicilio'} as Record<OrderMode,string>)[v]??v;
 export const statusText=(v:OrderState|TicketState)=>stateLabel(v);
 export const safeQuantity=(v:string):string|null=>{
  try{const d=parseApiDecimal(v);return d.gt(0)&&d.decimalPlaces()<=3?d.toFixed():null}

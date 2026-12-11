@@ -7,7 +7,7 @@ import {formatInstant} from '../../../shared/formatting';
 import {OrdersAccess} from '../data-access/orders-access';
 import {OrdersApi} from '../data-access/orders.api';
 import type {KitchenTicket} from '../data-access/orders.models';
-import {modeText,qtyText,orderFriendlyError} from '../data-access/orders.helpers';
+import {ticketModeText,qtyText,orderFriendlyError} from '../data-access/orders.helpers';
 import {printableKitchenLines,kitchenModifierNames} from '../printing/thermal-print.helpers';
 import {canShareFiles,sharePdf} from '../printing/share-pdf.helpers';
 @Component({
@@ -46,10 +46,11 @@ import {canShareFiles,sharePdf} from '../printing/share-pdf.helpers';
     <section class="gc-thermal-divider">
      <div><span>Orden</span><strong>{{data.orden?.numero??'—'}}</strong></div>
      <div><span>Estación</span><span>{{data.estacion?.nombre??'—'}}</span></div>
+     @if(data.orden){
+      <div><span>Tipo</span><strong>{{mode(data.orden.modalidad)}}</strong></div>
+     }
      @if(data.orden?.ocupacionMesa?.mesa?.numero){
       <div><span>Mesa</span><strong>{{data.orden?.ocupacionMesa?.mesa?.numero}}</strong></div>
-     }@else if(data.orden){
-      <div><span>Atención</span><span>{{mode(data.orden.modalidad)}}</span></div>
      }
      @if(data.orden?.cliente){
       <div><span>Cliente</span><strong>{{data.orden?.cliente?.nombre}}</strong></div>
@@ -100,7 +101,7 @@ export class GcOrdersKitchenPrintPage{
  protected readonly activeLines=printableKitchenLines;
  protected readonly modifiers=kitchenModifierNames;
  protected readonly quantity=qtyText;
- protected readonly mode=modeText;
+ protected readonly mode=ticketModeText;
  private generation=0;
  constructor(){
   effect(()=>{

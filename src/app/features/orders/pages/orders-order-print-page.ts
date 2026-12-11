@@ -7,7 +7,7 @@ import {formatInstant} from '../../../shared/formatting';
 import {OrdersAccess} from '../data-access/orders-access';
 import {OrdersApi} from '../data-access/orders.api';
 import type {OrderDetail} from '../data-access/orders.models';
-import {qtyText,orderFriendlyError} from '../data-access/orders.helpers';
+import {qtyText,orderFriendlyError,ticketModeText} from '../data-access/orders.helpers';
 import {printableOrderLines,kitchenModifierNames} from '../printing/thermal-print.helpers';
 import {canShareFiles,sharePdf} from '../printing/share-pdf.helpers';
 
@@ -48,6 +48,7 @@ import {canShareFiles,sharePdf} from '../printing/share-pdf.helpers';
      <span class="gc-thermal-muted">{{time(data.abiertaEn)}}</span>
     </header>
     <section class="gc-thermal-divider">
+     <div><span>Tipo</span><strong>{{mode(data.modalidad)}}</strong></div>
      @if(data.ocupacionMesa?.mesa?.numero){
       <div><span>Mesa</span><strong>{{data.ocupacionMesa?.mesa?.numero}}</strong></div>
       @if(data.ocupacionMesa?.mesa?.sala?.nombre){
@@ -86,6 +87,7 @@ export class GcOrdersOrderPrintPage{
  private readonly branch=inject(GcBranchContext);
  protected readonly access=inject(OrdersAccess);
  protected readonly branding=inject(GcBrandingService);
+ protected readonly mode=ticketModeText;
  protected readonly order=signal<OrderDetail|null>(null);
  protected readonly primaryTicket=computed(()=>
   (this.order()?.comandasComoOrden??[])
