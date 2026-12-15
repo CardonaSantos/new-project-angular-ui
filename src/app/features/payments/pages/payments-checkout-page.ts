@@ -68,6 +68,33 @@ import {parseApiDecimal} from '../../../shared/formatting';
       <p class="pay-warn">Hay pagos por confirmar. Se reservó {{money(pendingAmount())}} del saldo.</p>
      }
      <a class="pay-print-link" [routerLink]="['/payments/accounts',account.id,'print']">Imprimir esta cuenta</a>
+     @if(access.canCollect()&&o.estado==='ABIERTA'&&splittable()){
+      <details class="pay-details">
+       <summary>Aplicar descuento</summary>
+       <fieldset class="ord-section"><legend>Descuento a {{selectedName()}}</legend>
+        <div class="pay-methods" role="group" aria-label="Tipo de descuento">
+         <button type="button" [class.active]="discountType()==='PORCENTAJE'" [disabled]="working()"
+          [attr.aria-pressed]="discountType()==='PORCENTAJE'" (click)="discountType.set('PORCENTAJE')">Porcentaje (%)</button>
+         <button type="button" [class.active]="discountType()==='MONTO'" [disabled]="working()"
+          [attr.aria-pressed]="discountType()==='MONTO'" (click)="discountType.set('MONTO')">Monto (Q)</button>
+        </div>
+        <label>{{discountType()==='PORCENTAJE'?'Porcentaje':'Monto a descontar'}}
+         <input inputmode="decimal" [value]="discountValue()" [disabled]="working()"
+          [placeholder]="discountType()==='PORCENTAJE'?'Ej. 10':'Ej. 5.00'"
+          (input)="discountValue.set($any($event.target).value)"/>
+        </label>
+        <label>Motivo
+         <input [value]="discountReason()" maxlength="300" [disabled]="working()"
+          placeholder="Ej. Cliente frecuente, cortesía" (input)="discountReason.set($any($event.target).value)"/>
+        </label>
+        @if(discountPreview();as p){
+         <p class="ord-note">Descuento: {{money(p.amount)}} · Nuevo total: {{money(p.total)}}</p>
+        }
+        <button type="button" [disabled]="working()||!discountPreview()||discountReason().trim().length<3"
+         (click)="applyDiscount()">Aplicar descuento</button>
+       </fieldset>
+      </details>
+     }
      @if(account.lineas.length){
       <details class="pay-details">
        <summary>Ver productos de esta cuenta</summary>
@@ -344,6 +371,31 @@ export class GcPaymentsCheckoutPage implements OnInit{
  protected readonly loading=signal(false);protected readonly working=signal(false);
  protected readonly error=signal('');protected readonly notice=signal('');
  protected readonly parts=signal<PaymentPart[]>([{metodo:'EFECTIVO',monto:'0.00',efectivoRecibido:'0.00'}]);
+ protected readonly discountType=signal<'PORCENTAJE'|'MONTO'>('PORCENTAJE');
+ protected readonly discountValue=signal('');protected readonly discountReason=signal('');
+ protected readonly discountPreview=computed(()=>{
+  const d=this.detail(),raw=this.discountValue().trim();
+  if(!d||!/^\d{1,9}(\.\d{1,2})?$/.test(raw))return null;
+  const total=parseApiDecimal(d.total),value=parseApiDecimal(raw);
+  if(!value.gt(0)||(this.discountType()==='PORCENTAJE'&&value.gt(100)))return null;
+  const amount=(this.discountType()==='PORCENTAJE'?total.mul(value).div(100):value).toDecimalPlaces(2);
+  if(!amount.gt(0)||amount.gte(total))return null;
+  return {amount:amount.toFixed(2),total:total.minus(amount).toFixed(2)};
+ });
+ protected async applyDiscount(){
+  const acc=this.splittable(),preview=this.discountPreview();
+  if(!acc||!preview||this.working())return;
+  const reason=this.discountReason().trim();
+  if(reason.length<3)return;
+  if(!await this.confirm.confirm({title:'Aplicar descuento',
+   message:'Se descontarán '+money(preview.amount)+' y la cuenta quedará en '+money(preview.total)+'. ¿Continuar?',
+   confirmText:'Aplicar'}))return;
+  const body={tipo:this.discountType(),valor:this.discountValue().trim(),motivo:reason};
+  const key=this.idem('discount',{id:acc.id,...body});
+  const ok=await this.operate(()=>firstValueFrom(this.api.discount(acc.id,{...body,claveOperacion:key})),
+   'Descuento aplicado. El total ya está actualizado.');
+  if(ok){this.discountValue.set('');this.discountReason.set('')}
+ }
  protected readonly offs=signal<Record<string,string>>({});
  protected readonly splittable=computed(()=>{
   const d=this.detail();
