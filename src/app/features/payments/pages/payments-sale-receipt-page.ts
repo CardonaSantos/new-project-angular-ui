@@ -7,7 +7,7 @@ import {BranchesApi} from '../../organization/data-access/organization-api';
 import {PaymentsApi} from '../data-access/payments.api';
 import {PaymentsAccess} from '../data-access/payments-access';
 import {paymentError} from '../data-access/payments.helpers';
-import type {SaleRecord} from '../data-access/payments.models';
+import {methodLabel,type SaleRecord} from '../data-access/payments.models';
 import {formatInstant} from '../../../shared/formatting';
 import {thermalAmount,saleForBranch} from '../../orders/printing/thermal-print.helpers';
 import {qtyText} from '../../orders/data-access/orders.helpers';
@@ -63,6 +63,16 @@ import {qtyText} from '../../orders/data-access/orders.helpers';
      }
      <div class="gc-thermal-big"><strong>TOTAL</strong><strong>{{money(item.total)}}</strong></div>
     </section>
+    @if(item.cuenta?.pagosComoCuenta?.length){
+     <section class="gc-thermal-divider" aria-label="Forma de pago">
+      @for(pay of item.cuenta?.pagosComoCuenta??[];track pay.id){
+       <div><span>{{methodName(pay.metodo)}}</span><strong>{{money(pay.monto)}}</strong></div>
+       @if(pay.codigoAutorizacion||pay.referencia){
+        <small class="gc-thermal-muted">Confirmación: {{pay.codigoAutorizacion||pay.referencia}}</small>
+       }
+      }
+     </section>
+    }
     <footer class="gc-thermal-foot">
      <p>¡Gracias por tu compra! Esperamos verte pronto.</p>
     </footer>
@@ -85,6 +95,7 @@ export class GcPaymentsSaleReceiptPage{
  protected readonly error=signal('');
  protected readonly money=(amount:string)=>thermalAmount(amount,this.currency());
  protected readonly quantity=qtyText;
+ protected readonly methodName=methodLabel;
  /** Amounts arrive as text ("0", "0.00", "5.50"): only a real, positive one is printed. */
  protected hasAmount(value:string|null|undefined):boolean{return Number(value??0)>0}
  protected isMany(value:string|number):boolean{return Number(value)>1}

@@ -59,6 +59,16 @@ import { parseApiDecimal } from '../../../shared/formatting';
             <strong>{{ money(shift.diferencia ?? '0') }}</strong>
           </div>
         </section>
+        @if (outflows().length) {
+          <section class="pay-cash-receipt-values" aria-label="Salidas de efectivo">
+            @for (o of outflows(); track o.id) {
+              <div>
+                <span>Salida: {{ o.motivo }}</span
+                ><strong>{{ money(o.monto) }}</strong>
+              </div>
+            }
+          </section>
+        }
         @if (shift.cobrosPorMetodo?.length) {
           <section class="pay-cash-receipt-values" aria-label="Cobros del turno por método">
             @for (m of shift.cobrosPorMetodo; track m.metodo) {
@@ -109,6 +119,9 @@ export class GcPaymentsCashReceiptPage implements OnInit {
   protected readonly receipt = signal<CashShift | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  protected readonly outflows = computed(() =>
+    (this.receipt()?.movimientoCajasComoTurno ?? []).filter((m) => m.tipo === 'EGRESO'),
+  );
   protected readonly breakdown = computed(() =>
     cashBreakdown(this.receipt()?.movimientoCajasComoTurno ?? []),
   );

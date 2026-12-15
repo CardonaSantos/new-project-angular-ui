@@ -875,7 +875,12 @@ export class GcOrdersPosPage {
       for (const section of menu.secciones) {
         if (this.category() && section.nombre !== this.category()) continue;
         for (const item of section.items) {
-          const names = [item.variante.producto?.nombre, item.variante.nombre, item.variante.sku]
+          const names = [
+            item.variante.producto?.nombre,
+            item.variante.producto?.codigo,
+            item.variante.nombre,
+            item.variante.sku,
+          ]
             .join(' ')
             .toLocaleLowerCase('es');
           if (search && !names.includes(search)) continue;
@@ -926,6 +931,12 @@ export class GcOrdersPosPage {
     () => this.cart()[0]?.currency ?? this.config()?.moneda ?? 'GTQ',
   );
   constructor() {
+    // Un error de stock pertenece al intento anterior: si el carrito queda vacío ya no aplica.
+    effect(() => {
+      if (this.cart().length === 0 && this.submitError()?.includes('Stock utilizable')) {
+        this.submitError.set('');
+      }
+    });
     effect(() => {
       const branch = this.context.branchId();
       this.prefs.load();

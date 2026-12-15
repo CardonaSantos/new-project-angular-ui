@@ -32,7 +32,9 @@ export interface SaleRecord{
  ventaLineasComoVenta?:{id:string;descripcion:string;cantidad:string;subtotal:string;
   precioUnitario:string;descuento:string}[];
  cuenta?:{id:string;orden?:{id:string;numero:string;modalidad:string;estado:string;
-  cliente?:{id:string;nombre:string}|null}};
+  cliente?:{id:string;nombre:string}|null};
+  pagosComoCuenta?:{id:string;metodo:PaymentMethod;monto:string;referencia:string|null;
+   codigoAutorizacion:string|null}[]};
 }
 export interface SalesFilters{
  search?:string;desde?:string;hasta?:string;minTotal?:string;maxTotal?:string;

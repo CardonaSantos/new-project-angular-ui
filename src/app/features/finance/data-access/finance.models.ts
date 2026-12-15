@@ -52,7 +52,8 @@ export interface FinanceClosingSummary{
  gastosOperativos:{cantidad:number;total:string};
  libroFinanciero:{cantidadMovimientos:number;netoFirmado:string};
  ajustesPorReversa:{cantidad:number;totalFirmado:string};
- caja:{turnos:number;turnosAbiertos:number;ingresos:string;egresos:string;diferenciaArqueo:string};
+ caja:{turnos:number;turnosAbiertos:number;ingresos:string;egresos:string;diferenciaArqueo:string;
+  salidas?:{motivo:string;monto:string;creadoEn:string}[]};
  ordenesAbiertas:number;puedeCerrar:boolean;advertencias:string[];nota:string;
 }
 export interface FinanceClosePreview{cerrado:boolean;cierreId?:string;cerradoEn?:string;resumen:FinanceClosingSummary}

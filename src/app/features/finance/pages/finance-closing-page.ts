@@ -58,6 +58,9 @@ function yesterday():string{
      <div><dt>Ajustes por reversa</dt><dd>{{p.resumen.ajustesPorReversa.cantidad}} · {{formatCurrency(p.resumen.ajustesPorReversa.totalFirmado)}}</dd></div>
      <div><dt>Turnos de caja</dt><dd>{{p.resumen.caja.turnos}} ({{p.resumen.caja.turnosAbiertos}} abiertos)</dd></div>
      <div><dt>Ingresos / egresos de caja</dt><dd>{{formatCurrency(p.resumen.caja.ingresos)}} / {{formatCurrency(p.resumen.caja.egresos)}}</dd></div>
+     @for(o of p.resumen.caja.salidas??[];track $index){
+      <div><dt>· Salida: {{o.motivo}}</dt><dd>{{formatCurrency(o.monto)}}</dd></div>
+     }
      <div><dt>Diferencia de arqueo</dt><dd>{{formatCurrency(p.resumen.caja.diferenciaArqueo)}}</dd></div>
      <div><dt>Órdenes abiertas</dt><dd>{{p.resumen.ordenesAbiertas}}</dd></div>
     </dl>
