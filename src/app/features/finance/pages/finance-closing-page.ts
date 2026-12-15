@@ -51,6 +51,9 @@ function yesterday():string{
      @for(m of p.resumen.cobrosPorMetodo??[];track m.metodo){
       <div><dt>· Cobrado en {{methodName(m.metodo)}}</dt><dd>{{m.cantidad}} · {{formatCurrency(m.total)}}</dd></div>
      }
+     @if(p.resumen.descuentos?.cantidad){
+      <div><dt>Descuentos aplicados</dt><dd>{{p.resumen.descuentos!.cantidad}} ventas · {{formatCurrency(p.resumen.descuentos!.total)}}</dd></div>
+     }
      <div><dt>Reembolsos</dt><dd>{{p.resumen.reembolsos.cantidad}} · {{formatCurrency(p.resumen.reembolsos.total)}}</dd></div>
      <div><dt>Pagos a proveedor</dt><dd>{{p.resumen.pagosProveedor.cantidad}} · {{formatCurrency(p.resumen.pagosProveedor.total)}}</dd></div>
      <div><dt>Gastos operativos</dt><dd>{{p.resumen.gastosOperativos.cantidad}} · {{formatCurrency(p.resumen.gastosOperativos.total)}}</dd></div>
