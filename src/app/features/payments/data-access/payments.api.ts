@@ -56,6 +56,10 @@ export class PaymentsApi{
  split(id:string,body:AccountSplitInput){
   return this.http.post<{orderId:string;cuentaIds:string[]}>(paymentPaths.split(id),body,opts);
  }
+ splitOff(accountId:string,body:{lineas:{ordenLineaId:string;cantidad:string}[];nombre?:string;claveOperacion:string}){
+  return this.http.post<{orderId:string;cuentaId:string;origenId:string}>(
+   paymentPaths.account(accountId)+'/split-off',body,opts);
+ }
  splitEqual(id:string,body:{personas:number;claveOperacion:string}){
   return this.http.post<{orderId:string;cuentaIds:string[]}>(paymentPaths.splitEqual(id),body,opts);
  }

@@ -40,7 +40,7 @@ export interface SalesFilters{
  search?:string;desde?:string;hasta?:string;minTotal?:string;maxTotal?:string;
 }
 export interface AccountDetail{
- id:string;ordenId:string;sucursalId:string;estado:string;total:string;pagado:string;
+ id:string;ordenId:string;sucursalId:string;nombre?:string|null;estado:string;total:string;pagado:string;
  saldo:string;reembolsado:string;netoRecibido:string;lineas:AccountLine[];
  pagos:PaymentRecord[];intentos:PaymentAttempt[];venta:SaleRecord|null;
 }
