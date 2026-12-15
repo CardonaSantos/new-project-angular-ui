@@ -109,6 +109,7 @@ import {money,modeText} from '../data-access/orders.helpers';
        <td data-label="Estado"><gc-order-status [state]="item.estado"/></td>
        <td data-label="Acciones"><div class="ord-actions">
         <a [routerLink]="['/orders/list',item.id]">Ver pedido</a>
+        @if(access.canViewDetail()){<a [routerLink]="['/orders/print',item.id]">Imprimir cuenta</a>}
         @if(item.estado==='ABIERTA'&&paymentsAccess.canRead()&&paymentsAccess.canCollect()){
          <a [routerLink]="['/payments/order',item.id]">Cobrar</a>
         }

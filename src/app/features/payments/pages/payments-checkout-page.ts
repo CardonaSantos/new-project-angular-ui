@@ -67,6 +67,7 @@ import {parseApiDecimal} from '../../../shared/formatting';
      @if(hasPendingAttempt()){
       <p class="pay-warn">Hay pagos por confirmar. Se reservó {{money(pendingAmount())}} del saldo.</p>
      }
+     <a class="pay-print-link" [routerLink]="['/payments/accounts',account.id,'print']">Imprimir esta cuenta</a>
      @if(account.lineas.length){
       <details class="pay-details">
        <summary>Ver productos de esta cuenta</summary>
@@ -273,6 +274,23 @@ import {parseApiDecimal} from '../../../shared/formatting';
      <a class="ord-primary" [routerLink]="['/payments/sales',sale.id,'receipt']">
       Imprimir comprobante de venta</a>
     }
+    @if(access.canSplit()&&o.estado==='ABIERTA'&&splittable();as acc){
+     <details class="pay-details">
+      <summary>Separar productos de esta cuenta</summary>
+      <fieldset class="ord-section"><legend>Cobrar a una persona aparte</legend>
+       <p class="ord-note">Indica cuántas unidades paga otra persona. Se crea una cuenta nueva que puedes
+        cobrar e imprimir por separado; lo demás se queda en {{selectedName()}}.</p>
+       @for(line of acc.lineas;track line.id){
+        <label>{{line.ordenLinea?.nombreSnapshot??'Producto'}} (hay {{line.cantidadAsignada}})
+         <input type="number" min="0" [max]="line.cantidadAsignada" step="1" inputmode="numeric"
+          [value]="offFor(line.ordenLineaId)" [disabled]="working()"
+          (input)="setOff(line.ordenLineaId,$any($event.target).value)"/>
+        </label>
+       }
+       <button type="button" [disabled]="working()" (click)="splitOff()">Separar a una cuenta nueva</button>
+      </fieldset>
+     </details>
+    }
     @if(access.canSplit()&&accounts().length===1&&allUnpaid()&&o.estado==='ABIERTA'){
      <details class="pay-details">
       <summary>Dividir la cuenta</summary>
@@ -326,6 +344,37 @@ export class GcPaymentsCheckoutPage implements OnInit{
  protected readonly loading=signal(false);protected readonly working=signal(false);
  protected readonly error=signal('');protected readonly notice=signal('');
  protected readonly parts=signal<PaymentPart[]>([{metodo:'EFECTIVO',monto:'0.00',efectivoRecibido:'0.00'}]);
+ protected readonly offs=signal<Record<string,string>>({});
+ protected readonly splittable=computed(()=>{
+  const d=this.detail();
+  return d&&d.estado==='ABIERTA'&&d.id===this.selectedId()&&!d.pagos.length&&!d.intentos.length&&d.lineas.length>0?d:null;
+ });
+ protected offFor(lineId:string){return this.offs()[lineId]??'0'}
+ protected setOff(lineId:string,v:string){this.offs.update(p=>({...p,[lineId]:v}))}
+ protected async splitOff(){
+  const acc=this.splittable();if(!acc||this.working())return;
+  const items:{ordenLineaId:string;cantidad:string}[]=[];
+  for(const line of acc.lineas){
+   const qty=Number(this.offFor(line.ordenLineaId));
+   if(!(qty>0))continue;
+   if(qty>Number(line.cantidadAsignada)){
+    this.error.set('No puedes separar más unidades de las que hay en '+(line.ordenLinea?.nombreSnapshot??'el producto')+'.');return;
+   }
+   items.push({ordenLineaId:line.ordenLineaId,cantidad:String(qty)});
+  }
+  if(!items.length){this.error.set('Indica cuántas unidades separar.');return}
+  if(items.length===acc.lineas.length&&acc.lineas.every(l=>Number(this.offFor(l.ordenLineaId))>=Number(l.cantidadAsignada))){
+   this.error.set('Deja al menos un producto en la cuenta original.');return;
+  }
+  if(!await this.confirm.confirm({title:'Separar productos',
+   message:'¿Crear una cuenta nueva con los productos indicados?',confirmText:'Separar'}))return;
+  const key=this.idem('split-off',{id:acc.id,items});
+  const ok=await this.operate(async()=>{
+   const r=await firstValueFrom(this.api.splitOff(acc.id,{lineas:items,claveOperacion:key}));
+   this.selectedId.set(r.cuentaId);
+  },'Cuenta separada. Puedes cobrarla o imprimirla; el resto sigue en la cuenta original.');
+  if(ok)this.offs.set({});
+ }
  protected readonly people=signal(2);protected readonly allocations=signal<Record<string,string>>({});
  protected readonly attemptId=signal('');protected readonly attemptAction=signal<'confirm'|'cancel'|''>('');
  protected readonly attemptReason=signal('');
