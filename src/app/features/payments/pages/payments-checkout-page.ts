@@ -209,6 +209,9 @@ import {parseApiDecimal} from '../../../shared/formatting';
         <div class="pay-history-row" [class.pay-history-row--active]="refundPayment()?.id===payment.id">
          <div><strong>{{methodLabel(payment.metodo)}} · {{money(payment.monto)}}</strong>
           @if(payment.vuelto){<small>Vuelto: {{money(payment.vuelto)}}</small>}
+          @if(payment.codigoAutorizacion||payment.referencia){
+           <small>Confirmación: {{payment.codigoAutorizacion||payment.referencia}}</small>
+          }
           @if(payment.reembolsoPagosComoPago?.length){
            <small>Ya devuelto: {{money(refundedSum(payment))}}</small>
           }
