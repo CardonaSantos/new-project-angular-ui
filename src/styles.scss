@@ -1976,3 +1976,26 @@ gc-kitchen-ticket{display:block;min-width:0}
  .ord-pos .ord-nav a{min-height:40px;padding:.42rem .48rem}
  .ord-pos .ord-pos-heading .ord-view-switch button{min-height:40px}
 }
+
+/* POS: customer typed inside the order (gc-pos-customer-picker). Listed in flow, touch sized. */
+.ord-customer{display:grid;gap:.3rem;min-width:0;padding:.55rem .75rem .65rem;
+ border-bottom:1px solid var(--gc-outline-variant)}
+.ord-page .ord-customer-title{font-size:.78rem;font-weight:650}
+.ord-page .ord-customer input{min-height:44px;font-size:1rem}
+.ord-customer-options{display:grid;gap:.35rem}
+.ord-customer-options ul{list-style:none;margin:0;padding:0;max-height:min(13.5rem,30dvh);overflow-y:auto;
+ overscroll-behavior:contain;border:1px solid var(--gc-outline-variant);border-radius:.55rem}
+.ord-customer-options li+li{border-top:1px solid var(--gc-outline-variant)}
+.ord-page .ord-customer-options p{margin:0}
+.ord-page button.ord-customer-option,.ord-page button.ord-customer-add{width:100%;min-height:44px;
+ justify-content:start;text-align:left;overflow-wrap:anywhere}
+.ord-page button.ord-customer-option{border:0;border-radius:0}
+.ord-page button.ord-customer-option:focus-visible{outline-offset:-2px}
+.ord-page button.ord-customer-add{border:1px dashed var(--gc-primary);color:var(--gc-primary);font-weight:650}
+.ord-customer-chosen{display:flex;align-items:center;gap:.5rem;min-width:0;padding:.2rem .2rem .2rem .75rem;
+ border:1px solid var(--gc-primary);border-radius:.55rem}
+.ord-customer-chosen strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord-page button.ord-customer-clear{min-height:40px;font-size:.8rem}
+@media(pointer:coarse){.ord-page button.ord-customer-clear{min-height:44px}}
+/* The scrolling tab bar must not widen the whole page on phones. */
+.ord-page>gc-orders-nav{display:block;min-width:0}

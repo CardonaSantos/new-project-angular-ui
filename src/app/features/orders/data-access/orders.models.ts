@@ -12,12 +12,15 @@ export interface OrderLineInput{
  varianteId:string;cantidad:string;modificadores?:{modificadorId:string}[];
  descuento?:string;notasCocina?:string;
 }
+export interface NewCustomerInput{nombre:string;telefono?:string}
 export interface CreateOrderInput{
  sucursalId:string;modalidad:OrderMode;origen?:OrderOrigin;mesaId?:string;
  // Solo leído por el backend cuando modalidad==='MESA' y mesaId abre una ocupación
  // nueva; se ignora si la mesa ya está ocupada (no sobreescribe el valor existente).
  personas?:number;
  clienteId?:string;observaciones?:string;lineas:OrderLineInput[];
+ // Cliente escrito al tomar el pedido; el backend lo crea en la misma transacción.
+ clienteNuevo?:NewCustomerInput;
  enviarCocina?:boolean;claveOperacion:string;
  // Solo leídos por el backend cuando modalidad==='DELIVERY'; encadena la creación
  // de la Entrega en la misma transacción que la orden (ver OrderStore.createCoreTx).
