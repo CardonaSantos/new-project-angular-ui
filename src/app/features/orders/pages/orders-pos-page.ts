@@ -7,6 +7,7 @@ import {
   HostListener,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -971,26 +972,30 @@ export class GcOrdersPosPage {
         this.submitError.set('');
       }
     });
+    // Solo un cambio de sucursal reinicia la venta. Sin untracked, invalidateKey() suscribe el
+    // efecto a submitting() y cada confirmación vacía carrito, mesa y cliente, incluso si falla.
     effect(() => {
       const branch = this.context.branchId();
-      this.prefs.load();
-      if (branch) {
-        this.selectedTable.set(null);
-        this.existingOrder.set(null);
-        this.quickDraft.set(null);
-        this.expressSale.set(null);
-        this.mode.set('MOSTRADOR');
-        this.cart.set([]);
-        this.direccionTexto.set('');
-        this.referenciaDireccion.set('');
-        this.telefonoContacto.set('');
-        this.repartidorId.set('');
-        this.courierChoices.set([]);
-        this.resetCustomer();
-        this.mesaPersonas.set('');
-        this.invalidateKey();
-        void this.reload();
-      }
+      untracked(() => {
+        this.prefs.load();
+        if (branch) {
+          this.selectedTable.set(null);
+          this.existingOrder.set(null);
+          this.quickDraft.set(null);
+          this.expressSale.set(null);
+          this.mode.set('MOSTRADOR');
+          this.cart.set([]);
+          this.direccionTexto.set('');
+          this.referenciaDireccion.set('');
+          this.telefonoContacto.set('');
+          this.repartidorId.set('');
+          this.courierChoices.set([]);
+          this.resetCustomer();
+          this.mesaPersonas.set('');
+          this.invalidateKey();
+          void this.reload();
+        }
+      });
     });
     this.courierSearch
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
