@@ -7,12 +7,22 @@ import {
   HostListener,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { Subject, debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  firstValueFrom,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 import { GcBranchContext } from '../../../core/organization/gc-branch-context';
 import { GcNotificationService } from '../../../core/ux/gc-notification.service';
 import { GcRealtimeService } from '../../../core/realtime/gc-realtime.service';
@@ -32,6 +42,11 @@ import { DeliveryApi } from '../../delivery/data-access/delivery.api';
 import { GcOrdersNav } from '../orders-nav';
 import { GcPosProduct, GcPosCart } from '../components/orders-ui';
 import { GcPosExpressCheckout } from '../components/pos-express-checkout';
+import {
+  GcPosCustomerPicker,
+  type PosCustomer,
+  type PosNewCustomer,
+} from '../components/pos-customer-picker';
 import { addOrMergeCartEntry, asOrderLine, type PosCartEntry } from '../components/pos-cart.models';
 import { OrdersApi } from '../data-access/orders.api';
 import { OrdersCustomerLookup } from '../data-access/orders-customer-lookup';
@@ -48,6 +63,9 @@ import {
 } from '../data-access/orders.models';
 import { money, operationKey, orderFriendlyError } from '../data-access/orders.helpers';
 
+const CUSTOMER_PENDING =
+  'Toca un cliente de la lista o «Añadir». Si el pedido no lleva cliente, borra el nombre.';
+
 @Component({
   selector: 'gc-orders-pos-page',
   imports: [
@@ -58,6 +76,7 @@ import { money, operationKey, orderFriendlyError } from '../data-access/orders.h
     GcPosProduct,
     GcPosCart,
     GcPosExpressCheckout,
+    GcPosCustomerPicker,
   ],
   template: ` <main class="ord-page ord-pos">
     <gc-orders-nav />
@@ -389,6 +408,26 @@ import { money, operationKey, orderFriendlyError } from '../data-access/orders.h
           <button type="button" (click)="cartOpen.set(false)">Cerrar resumen</button>
         </div>
         <div class="ord-checkout-scroll">
+          <gc-pos-customer-picker
+            [query]="customerQuery()"
+            [results]="customerResults()?.results ?? []"
+            [loading]="customerLoading()"
+            [failed]="customerResults()?.failed ?? false"
+            [selected]="customer()"
+            [draft]="newCustomer()"
+            [disabled]="submitting()"
+            [placeholder]="
+              existingOrder()?.cliente
+                ? 'Actual: ' + existingOrder()?.cliente?.nombre
+                : 'Nombre del cliente'
+            "
+            [clearLabel]="existingOrder()?.cliente ? 'Cambiar' : 'Quitar'"
+            (queryChange)="searchCustomers($event)"
+            (picked)="chooseCustomer($event)"
+            (added)="addCustomer($event)"
+            (phoneChange)="setCustomerPhone($event)"
+            (cleared)="clearCustomer()"
+          />
           @if (existingOrder(); as current) {
             <section class="ord-express-existing" aria-label="Productos ya registrados">
               <div class="ord-express-existing-head">
@@ -430,19 +469,6 @@ import { money, operationKey, orderFriendlyError } from '../data-access/orders.h
                 </button>
               </div>
             }
-            <gc-search-select
-              id="pos-cliente"
-              label="Cliente (opcional)"
-              [items]="customerChoices()"
-              [value]="clienteId()"
-              [remote]="true"
-              [loading]="customerBusy()"
-              [disabled]="submitting()"
-              placeholder="Buscar cliente por nombre…"
-              (valueChange)="selectCustomer($event)"
-              (searchChange)="searchCustomers($event)"
-              (opened)="searchCustomers('')"
-            />
             @if (selectedTable(); as table) {
               <div class="ord-pos-selection-summary">
                 <strong>Mesa {{ table.numero }}</strong
@@ -812,12 +838,21 @@ export class GcOrdersPosPage {
   protected readonly courierChoices = signal<GcSelectOption[]>([]);
   protected readonly courierBusy = signal(false);
   private readonly courierSearch = new Subject<string>();
-  protected readonly clienteId = signal('');
+  protected readonly customer = signal<PosCustomer | null>(null);
+  protected readonly newCustomer = signal<PosNewCustomer | null>(null);
+  protected readonly customerQuery = signal('');
+  protected readonly customerResults = signal<{
+    term: string;
+    results: PosCustomer[];
+    failed: boolean;
+  } | null>(null);
+  protected readonly customerLoading = computed(() => {
+    const term = this.customerQuery().trim();
+    return !!term && this.customerResults()?.term !== term;
+  });
   // Solo aplica al abrir una mesa nueva (selectedTable sin existingOrder); el backend
   // lo ignora si la mesa ya estaba ocupada.
   protected readonly mesaPersonas = signal('');
-  protected readonly customerChoices = signal<{ id: string; label: string }[]>([]);
-  protected readonly customerBusy = signal(false);
   private readonly customerSearch = new Subject<string>();
   protected readonly productTypes = computed(
     () =>
@@ -937,38 +972,44 @@ export class GcOrdersPosPage {
         this.submitError.set('');
       }
     });
+    // Solo un cambio de sucursal reinicia la venta. Sin untracked, invalidateKey() suscribe el
+    // efecto a submitting() y cada confirmación vacía carrito, mesa y cliente, incluso si falla.
     effect(() => {
       const branch = this.context.branchId();
-      this.prefs.load();
-      if (branch) {
-        this.selectedTable.set(null);
-        this.existingOrder.set(null);
-        this.quickDraft.set(null);
-        this.expressSale.set(null);
-        this.mode.set('MOSTRADOR');
-        this.cart.set([]);
-        this.direccionTexto.set('');
-        this.referenciaDireccion.set('');
-        this.telefonoContacto.set('');
-        this.repartidorId.set('');
-        this.courierChoices.set([]);
-        this.clienteId.set('');
-        this.customerChoices.set([]);
-        this.mesaPersonas.set('');
-        this.invalidateKey();
-        void this.reload();
-      }
+      untracked(() => {
+        this.prefs.load();
+        if (branch) {
+          this.selectedTable.set(null);
+          this.existingOrder.set(null);
+          this.quickDraft.set(null);
+          this.expressSale.set(null);
+          this.mode.set('MOSTRADOR');
+          this.cart.set([]);
+          this.direccionTexto.set('');
+          this.referenciaDireccion.set('');
+          this.telefonoContacto.set('');
+          this.repartidorId.set('');
+          this.courierChoices.set([]);
+          this.resetCustomer();
+          this.mesaPersonas.set('');
+          this.invalidateKey();
+          void this.reload();
+        }
+      });
     });
     this.courierSearch
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((term) => {
         void this.loadCouriers(term);
       });
+    // No distinctUntilChanged: typing the same name again must see customers added since.
     this.customerSearch
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
-      .subscribe((term) => {
-        void this.loadCustomers(term);
-      });
+      .pipe(
+        debounceTime(250),
+        switchMap((term) => this.findCustomers(term)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((found) => this.customerResults.set(found));
     // A customer sending an order from self-service today only shows up as a toast on the
     // Cocina screen (KITCHEN_TICKET_CREATED) — nothing told staff here, where orders are
     // actually taken and managed, that one had arrived except refreshing. Reuse the exact
@@ -1035,7 +1076,7 @@ export class GcOrdersPosPage {
     }
     this.prefs.setView(mode);
     this.selectedTable.set(null);
-    this.existingOrder.set(null);
+    this.dropExistingOrder();
     this.mode.set(mode === 'counter' ? 'MOSTRADOR' : 'MESA');
     this.showTablePicker.set(mode === 'tables');
     if (mode === 'tables') void this.loadTables();
@@ -1046,7 +1087,7 @@ export class GcOrdersPosPage {
     this.mode.set(v);
     if (v !== 'MESA') {
       this.selectedTable.set(null);
-      this.existingOrder.set(null);
+      this.dropExistingOrder();
       this.mesaPersonas.set('');
     }
     if (v !== 'DELIVERY') {
@@ -1134,7 +1175,7 @@ export class GcOrdersPosPage {
     }
     const existing = t.ocupacion?.ordenesComoOcupacionMesa?.find((x) => x.estado === 'ABIERTA');
     this.selectedTable.set(t);
-    this.existingOrder.set(null);
+    this.dropExistingOrder();
     this.mode.set('MESA');
     this.invalidateKey();
     this.showTablePicker.set(false);
@@ -1163,34 +1204,88 @@ export class GcOrdersPosPage {
       this.invalidateKey();
     }
     this.selectedTable.set(null);
-    this.existingOrder.set(null);
+    this.dropExistingOrder();
     this.mesaPersonas.set('');
     this.mode.set(this.prefs.view() === 'tables' ? 'MESA' : 'MOSTRADOR');
     this.showTablePicker.set(this.prefs.view() === 'tables');
     this.invalidateKey();
   }
-  protected searchCustomers(term: string) {
+  protected searchCustomers(value: string) {
+    this.customerQuery.set(value);
+    if (this.submitError() === CUSTOMER_PENDING) this.submitError.set('');
+    const term = value.trim();
+    if (!term) this.customerResults.set(null);
     this.customerSearch.next(term);
   }
-  private async loadCustomers(term: string) {
+  private findCustomers(term: string) {
     const branch = this.context.branchId();
-    if (!branch) return;
-    this.customerBusy.set(true);
-    try {
-      const result = await firstValueFrom(
-        this.customerLookup.options({ sucursalId: branch, search: term || undefined, limit: 20 }),
-      );
-      this.customerChoices.set(result.data.map((c) => ({ id: c.id, label: c.nombre })));
-    } catch {
-      this.customerChoices.set([]);
-    } finally {
-      this.customerBusy.set(false);
-    }
+    if (!branch || !term) return of(null);
+    return this.customerLookup.options({ sucursalId: branch, search: term, limit: 20 }).pipe(
+      map((page) => ({ term, results: page.data, failed: false })),
+      catchError(() => of({ term, results: [] as PosCustomer[], failed: true })),
+    );
   }
-  protected selectCustomer(id: string) {
+  protected chooseCustomer(customer: PosCustomer) {
     if (this.submitting()) return;
-    this.clienteId.set(id);
+    this.resetCustomer();
+    this.customer.set(customer);
+    this.afterCustomerChange();
+  }
+  /** Nothing is saved yet: the customer is created when the order is confirmed. */
+  protected addCustomer(nombre: string) {
+    if (this.submitting()) return;
+    this.resetCustomer();
+    this.newCustomer.set({ nombre, telefono: '' });
+    this.afterCustomerChange();
+  }
+  protected setCustomerPhone(telefono: string) {
+    const draft = this.newCustomer();
+    if (!draft || this.submitting()) return;
+    this.newCustomer.set({ ...draft, telefono });
     this.invalidateKey();
+  }
+  protected clearCustomer() {
+    if (this.submitting()) return;
+    this.resetCustomer();
+    this.afterCustomerChange();
+  }
+  private afterCustomerChange() {
+    if (this.submitError() === CUSTOMER_PENDING) this.submitError.set('');
+    this.invalidateKey();
+  }
+  /** Only writes signals: it is also called from the branch effect. */
+  private resetCustomer() {
+    this.customer.set(null);
+    this.newCustomer.set(null);
+    this.customerQuery.set('');
+    this.customerResults.set(null);
+    this.customerSearch.next('');
+  }
+  private showOrderCustomer(order: OrderDetail) {
+    this.resetCustomer();
+    this.customer.set(
+      order.cliente ? { id: order.cliente.id, nombre: order.cliente.nombre } : null,
+    );
+  }
+  /** Leaving an open order also drops the customer that was loaded from it. */
+  private dropExistingOrder() {
+    if (this.existingOrder()) this.resetCustomer();
+    this.existingOrder.set(null);
+  }
+  /** A name typed but neither picked nor added would be lost on confirm. */
+  private customerPending() {
+    if (this.customer() || this.newCustomer() || !this.customerQuery().trim()) return false;
+    this.submitError.set(CUSTOMER_PENDING);
+    return true;
+  }
+  private customerFields(): Pick<CreateOrderInput, 'clienteId' | 'clienteNuevo'> {
+    const draft = this.newCustomer();
+    if (draft) {
+      const telefono = draft.telefono.trim();
+      return { clienteNuevo: { nombre: draft.nombre, ...(telefono ? { telefono } : {}) } };
+    }
+    const chosen = this.customer();
+    return chosen ? { clienteId: chosen.id } : {};
   }
   protected pick(item: CatalogProjectedItem) {
     if (this.submitting()) return;
@@ -1387,6 +1482,7 @@ export class GcOrdersPosPage {
       this.submitError.set('Indica la dirección de entrega (mínimo 5 caracteres).');
       return;
     }
+    if (this.customerPending()) return;
     if (!this.operationId) this.operationId = operationKey('pos');
     const dto = {
       sucursalId: branch,
@@ -1401,7 +1497,7 @@ export class GcOrdersPosPage {
       this.mesaPersonas()
         ? { personas: Number(this.mesaPersonas()) }
         : {}),
-      ...(!this.existingOrder() && this.clienteId() ? { clienteId: this.clienteId() } : {}),
+      ...(!this.existingOrder() ? this.customerFields() : {}),
       ...(this.observations().trim() ? { observaciones: this.observations().trim() } : {}),
       ...(this.mode() === 'DELIVERY' && !this.existingOrder()
         ? {
@@ -1423,11 +1519,17 @@ export class GcOrdersPosPage {
     this.submitError.set('');
     try {
       let existing = this.existingOrder();
-      if (existing && this.clienteId() && this.clienteId() !== (existing.clienteId ?? '')) {
+      const picked = this.customerFields();
+      if (
+        existing &&
+        (picked.clienteNuevo || (picked.clienteId && picked.clienteId !== existing.clienteId))
+      ) {
         existing = await firstValueFrom(
-          this.api.edit(existing.id, { version: existing.version, clienteId: this.clienteId() }),
+          this.api.edit(existing.id, { version: existing.version, ...picked }),
         );
         this.existingOrder.set(existing);
+        // Already saved: a retry of the lines must not create the customer twice.
+        this.showOrderCustomer(existing);
       }
       const data = existing
         ? await firstValueFrom(
@@ -1477,8 +1579,7 @@ export class GcOrdersPosPage {
         this.telefonoContacto.set('');
         this.repartidorId.set('');
         this.courierChoices.set([]);
-        this.clienteId.set('');
-        this.customerChoices.set([]);
+        this.resetCustomer();
         this.mesaPersonas.set('');
         this.showTablePicker.set(this.prefs.view() === 'tables');
         if (wasDeliveryWithoutCourier) void this.notifyMissingCourier(branch, data.id, data.numero);
@@ -1541,10 +1642,7 @@ export class GcOrdersPosPage {
       this.selectedTable.set(null);
       this.mode.set(order.modalidad);
       this.existingOrder.set(order);
-      this.clienteId.set(order.clienteId ?? '');
-      this.customerChoices.set(
-        order.cliente ? [{ id: order.cliente.id, label: order.cliente.nombre }] : [],
-      );
+      this.showOrderCustomer(order);
     } catch (e) {
       if (this.context.branchId() === branch) this.submitError.set(orderFriendlyError(e));
     } finally {
@@ -1564,10 +1662,7 @@ export class GcOrdersPosPage {
         return;
       }
       this.existingOrder.set(order);
-      this.clienteId.set(order.clienteId ?? '');
-      this.customerChoices.set(
-        order.cliente ? [{ id: order.cliente.id, label: order.cliente.nombre }] : [],
-      );
+      this.showOrderCustomer(order);
     } catch (e) {
       this.submitError.set(orderFriendlyError(e));
     } finally {
@@ -1577,12 +1672,13 @@ export class GcOrdersPosPage {
   protected beginExpress() {
     const branch = this.context.branchId();
     if (!branch || this.submitting() || !this.quickEligible()) return;
+    if (this.customerPending()) return;
     this.quickDraft.set({
       sucursalId: branch,
       modalidad: this.mode(),
       origen: 'CAJA',
       lineas: this.cart().map(asOrderLine),
-      ...(this.clienteId() ? { clienteId: this.clienteId() } : {}),
+      ...this.customerFields(),
       ...(this.observations().trim() ? { observaciones: this.observations().trim() } : {}),
       enviarCocina: true,
       claveOperacion: operationKey('pos-express'),
@@ -1604,8 +1700,7 @@ export class GcOrdersPosPage {
     this.cart.set([]);
     this.observations.set('');
     this.operationId = '';
-    this.clienteId.set('');
-    this.customerChoices.set([]);
+    this.resetCustomer();
     this.cartOpen.set(false);
   }
   protected newSale() {

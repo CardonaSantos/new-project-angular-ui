@@ -67,7 +67,8 @@ export class OrdersApi{
   return this.http.get(orderPaths.order(id)+'/receipt.pdf',
    {context:gcSilentRequest(),responseType:'blob' as const});
  }
- edit(id:string,dto:{version:number;observaciones?:string;clienteId?:string}){
+ edit(id:string,dto:{version:number;observaciones?:string;clienteId?:string;
+  clienteNuevo?:{nombre:string;telefono?:string}}){
   return this.http.patch<OrderDetail>(orderPaths.order(id),dto,mutationOptions);
  }
  addLines(id:string,dto:AddLinesInput){
