@@ -20,6 +20,9 @@ import { GcOrdersPosPage } from './orders-pos-page';
 
 interface PageInternals {
   cart: { (): PosCartEntry[]; set(value: PosCartEntry[]): void };
+  existingOrder: { set(value: unknown): void };
+  observations: { (): string; set(value: string): void };
+  noteLimit(): number;
   newCustomer(): { nombre: string } | null;
   addCustomer(nombre: string): void;
   submit(): Promise<void>;
@@ -33,14 +36,20 @@ const line: PosCartEntry = {
 describe('GcOrdersPosPage', () => {
   const branchId = signal<string | null>('b1');
   let reply: Subject<never>;
+  let added: unknown[];
 
   beforeEach(async () => {
     branchId.set('b1');
     reply = new Subject<never>();
+    added = [];
+    const addLines = (_id: string, dto: unknown) => {
+      added.push(dto);
+      return reply;
+    };
     await TestBed.configureTestingModule({
       imports: [GcOrdersPosPage],
       providers: [
-        { provide: OrdersApi, useValue: { create: () => reply } },
+        { provide: OrdersApi, useValue: { create: () => reply, addLines } },
         { provide: OrdersCustomerLookup, useValue: {} },
         { provide: CatalogApi, useValue: { branchMenu: () => of({ menus: [] }) } },
         { provide: BranchesApi, useValue: { config: () => of({ moneda: 'GTQ' }) } },
@@ -77,6 +86,22 @@ describe('GcOrdersPosPage', () => {
 
     expect(page.cart()).toEqual([line]);
     expect(page.newCustomer()?.nombre).toBe('Carlos López');
+  });
+
+  it('sends the note of a new round with the lines, and keeps it if the server rejects them', async () => {
+    const page = createPage();
+    page.existingOrder.set({ id: 'o1', cliente: null, observaciones: 'Sin azúcar' });
+    page.cart.set([line]);
+    page.observations.set('  Leche de almendra ');
+    expect(page.noteLimit()).toBe(500 - 'Sin azúcar · '.length);
+
+    const done = page.submit();
+    TestBed.tick();
+    reply.error(new Error('Stock insuficiente'));
+    await done;
+
+    expect(added).toEqual([expect.objectContaining({ observaciones: 'Leche de almendra' })]);
+    expect(page.observations()).toBe('  Leche de almendra ');
   });
 
   it('still clears the order in progress when the branch changes', () => {

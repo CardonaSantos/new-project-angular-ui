@@ -33,9 +33,9 @@ import {money,modeText} from '../data-access/orders.helpers';
    </div>
    <div class="ord-filter-grid ord-order-filters">
     <div class="ord-search-action">
-     <label for="order-search">Buscar por número
+     <label for="order-search">Buscar por cliente, mesa o número
       <input id="order-search" type="search" [value]="search()" (input)="search.set($any($event.target).value)"
-       (keyup.enter)="apply()" placeholder="Ej. ORD-…" maxlength="100" [disabled]="busy()"/>
+       (keyup.enter)="apply()" placeholder="Ej. Julio, mesa 3" maxlength="100" [disabled]="busy()"/>
      </label>
      <button type="button" class="ord-primary" (click)="apply()" [disabled]="busy()">Buscar</button>
     </div>
@@ -65,11 +65,10 @@ import {money,modeText} from '../data-access/orders.helpers';
      @for(item of workOrders();track item.id){
       <article class="ord-worklist-tile">
        <div class="ord-heading">
-        <strong [title]="item.numero">{{item.numero}}</strong>
+        <strong class="ord-worklist-name">{{item.cliente?.nombre??place(item)}}</strong>
         <span class="ord-ticket-badge">Abierta</span>
        </div>
-       <p class="ord-note">{{item.mesa?'Mesa '+item.mesa.numero+' · '+item.mesa.sala.nombre:modeText(item.modalidad)}}
-        @if(item.cliente){ · {{item.cliente.nombre}}}</p>
+       <p class="ord-note">@if(item.cliente){ {{place(item)}} · }{{item.numero}}</p>
        <div class="ord-worklist-money">
         <div><span>Total</span><strong>{{money(item.total)}}</strong></div>
         <div><span>Pendiente</span><strong>{{money(item.saldo)}}</strong></div>
@@ -123,7 +122,7 @@ import {money,modeText} from '../data-access/orders.helpers';
    }
    @if(!busy()&&!error()){
     <div class="ord-pagination">
-     <span>{{total()}} órdenes · Página {{page()}} de {{pages()||1}}</span>
+     <span>{{total()===1?'1 orden':total()+' órdenes'}} · Página {{page()}} de {{pages()||1}}</span>
      <div class="ord-actions">
       <button type="button" (click)="changePage(-1)" [disabled]="page()<=1||busy()">Anterior</button>
       <button type="button" (click)="changePage(1)" [disabled]="page()>=pages()||busy()">Siguiente</button>
@@ -154,6 +153,9 @@ export class GcOrdersListPage{
  protected readonly busy=signal(false);
  protected readonly error=signal<string|null>(null);
  protected readonly money=money;protected readonly modeText=modeText;
+ protected place(item:WorkOrder){
+  return item.mesa?'Mesa '+item.mesa.numero+' · '+item.mesa.sala.nombre:modeText(item.modalidad);
+ }
  private generation=0;
  constructor(){effect(()=>{
   const branch=this.context.branchId();

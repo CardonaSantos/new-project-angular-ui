@@ -18,8 +18,11 @@ const comparable=(value:string)=>value.trim().replace(/\s+/g,' ').toLocaleLowerC
    @if(chosenName();as name){
     <span class="ord-customer-title">Cliente</span>
     <div class="ord-customer-chosen">
-     <strong [title]="name">{{name}}</strong>
-     @if(draft()){<small>Nuevo</small>}
+     <span class="ord-customer-avatar" aria-hidden="true">{{initial()}}</span>
+     <span class="ord-customer-name">
+      <strong>{{name}}</strong>
+      <small>{{draft()?'Nuevo · se guarda con el pedido':'Cliente registrado'}}</small>
+     </span>
      <button type="button" class="ord-customer-clear" [disabled]="disabled()"
       [attr.aria-label]="clearLabel()+' cliente '+name" (click)="cleared.emit()">{{clearLabel()}}</button>
     </div>
@@ -36,8 +39,8 @@ const comparable=(value:string)=>value.trim().replace(/\s+/g,' ').toLocaleLowerC
      [value]="query()" [disabled]="disabled()"
      (input)="queryChange.emit($any($event.target).value)"
      (keydown.enter)="confirm($event)" (keydown.escape)="discard($event)"/>
-    @if(term()){
-     <div id="pos-cliente-opciones" class="ord-customer-options">
+    @if(hasMenu()){
+     <div id="pos-cliente-opciones" class="ord-customer-menu">
       @if(results().length){
        <ul aria-label="Clientes que coinciden">
         @for(customer of results();track customer.id){
@@ -75,6 +78,10 @@ export class GcPosCustomerPicker{
  readonly cleared=output<void>();
  protected readonly term=computed(()=>this.query().trim().replace(/\s+/g,' '));
  protected readonly chosenName=computed(()=>this.draft()?.nombre??this.selected()?.nombre??'');
+ protected readonly initial=computed(()=>this.chosenName().trim().charAt(0).toLocaleUpperCase('es'));
+ /** Without this, a single letter with no matches would leave an empty bordered box. */
+ protected readonly hasMenu=computed(()=>
+  !!this.term()&&(!!this.results().length||this.loading()||this.failed()||this.canAdd()));
  private readonly exact=computed(()=>{
   const wanted=comparable(this.query());
   return this.results().find(customer=>comparable(customer.nombre)===wanted)??null;

@@ -61,7 +61,7 @@ import {
   type OrderMode,
   type TableRecord,
 } from '../data-access/orders.models';
-import { money, operationKey, orderFriendlyError } from '../data-access/orders.helpers';
+import { money, operationKey, orderFriendlyError, plural } from '../data-access/orders.helpers';
 
 const CUSTOMER_PENDING =
   'Toca un cliente de la lista o «Añadir». Si el pedido no lleva cliente, borra el nombre.';
@@ -85,7 +85,7 @@ const CUSTOMER_PENDING =
         <h1>Punto de venta</h1>
         <span class="ord-note"
           >{{ prefs.view() === 'tables' ? 'Mesas' : 'Mostrador' }} ·
-          {{ cart().length }} líneas</span
+          {{ plural(cart().length, 'línea', 'líneas') }}</span
         >
       </div>
       <div class="ord-view-switch" role="group" aria-label="Modo de atención">
@@ -261,7 +261,7 @@ const CUSTOMER_PENDING =
           @if (existingOrder(); as current) {
             <span
               >Orden {{ current.numero }} · Total {{ money(current.total, currency()) }} ·
-              {{ current.ordenLineasComoOrden.length }} productos registrados
+              {{ plural(current.ordenLineasComoOrden.length, 'producto registrado', 'productos registrados') }}
               {{ current.cliente ? ' · ' + current.cliente.nombre : '' }}</span
             >
           } @else {
@@ -433,7 +433,7 @@ const CUSTOMER_PENDING =
               <div class="ord-express-existing-head">
                 <strong>Orden {{ current.numero }}</strong>
                 <small
-                  >{{ current.ordenLineasComoOrden.length }} líneas registradas ·
+                  >{{ plural(current.ordenLineasComoOrden.length, 'línea registrada', 'líneas registradas') }} ·
                   {{ money(current.total, currency()) }}</small
                 >
               </div>
@@ -586,11 +586,14 @@ const CUSTOMER_PENDING =
               <summary>
                 Observaciones {{ observations().trim() ? '(añadidas)' : '(opcional)' }}
               </summary>
+              @if (existingOrder()?.observaciones; as previous) {
+                <p class="ord-note ord-pos-previous-note">Ya en el pedido: {{ previous }}</p>
+              }
               <label
-                >Notas del pedido
+                >{{ existingOrder()?.observaciones ? 'Agregar a las notas' : 'Notas del pedido' }}
                 <textarea
                   rows="2"
-                  maxlength="500"
+                  [attr.maxlength]="noteLimit()"
                   [value]="observations()"
                   [disabled]="submitting()"
                   placeholder="Instrucciones adicionales"
@@ -674,7 +677,7 @@ const CUSTOMER_PENDING =
     </div>
     @if (cart().length) {
       <button class="ord-mobile-cart" type="button" (click)="cartOpen.set(true)">
-        Ver pedido · {{ cart().length }} productos · {{ money(total(), currency()) }}
+        Ver pedido · {{ plural(cart().length, 'producto', 'productos') }} · {{ money(total(), currency()) }}
       </button>
     }
     @if (quickDraft(); as draft) {
@@ -896,6 +899,12 @@ export class GcOrdersPosPage {
   private pendingTableFromUrl = this.activatedRoute.snapshot.queryParamMap.get('mesaId') ?? '';
   private pendingOrderFromUrl = this.activatedRoute.snapshot.queryParamMap.get('ordenId') ?? '';
   protected readonly money = money;
+  protected readonly plural = plural;
+  /** The server joins a new round's note to the previous one (« · »); 500 is the total. */
+  protected readonly noteLimit = computed(() => {
+    const previous = this.existingOrder()?.observaciones?.trim();
+    return previous ? Math.max(0, 500 - previous.length - 3) : 500;
+  });
   protected readonly categories = computed(() => {
     const categories = new Set<string>();
     for (const menu of this.menu()?.menus ?? [])
@@ -981,6 +990,7 @@ export class GcOrdersPosPage {
         if (branch) {
           this.selectedTable.set(null);
           this.existingOrder.set(null);
+          this.observations.set('');
           this.quickDraft.set(null);
           this.expressSale.set(null);
           this.mode.set('MOSTRADOR');
@@ -1267,9 +1277,12 @@ export class GcOrdersPosPage {
       order.cliente ? { id: order.cliente.id, nombre: order.cliente.nombre } : null,
     );
   }
-  /** Leaving an open order also drops the customer that was loaded from it. */
+  /** Leaving an open order also drops its customer and any note typed for it. */
   private dropExistingOrder() {
-    if (this.existingOrder()) this.resetCustomer();
+    if (this.existingOrder()) {
+      this.resetCustomer();
+      this.observations.set('');
+    }
     this.existingOrder.set(null);
   }
   /** A name typed but neither picked nor added would be lost on confirm. */
@@ -1536,6 +1549,7 @@ export class GcOrdersPosPage {
             this.api.addLines(existing.id, {
               lineas: dto.lineas,
               enviarCocina: dto.enviarCocina,
+              ...(dto.observaciones ? { observaciones: dto.observaciones } : {}),
               claveOperacion: dto.claveOperacion,
             }),
           )
