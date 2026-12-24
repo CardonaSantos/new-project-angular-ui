@@ -26,35 +26,35 @@ export interface DailyReportSnapshot {
   zonaHoraria: 'America/Guatemala'; generatedAt: string;
   ventas: {
     totalBruto: string; descuentos: string; totalNeto: string; cantidadVentas: number;
-    porMetodoPago: Array<{ metodo: string; cobrado: string; reembolsado: string; neto: string; cantidad: number }>;
+    porMetodoPago: { metodo: string; cobrado: string; reembolsado: string; neto: string; cantidad: number }[];
   };
   ordenes: {
-    abiertasHoyPorEstado: Array<{ estado: string; cantidad: number }>;
+    abiertasHoyPorEstado: { estado: string; cantidad: number }[];
     cerradasHoy: number; canceladasHoy: number;
-    porModalidad: Array<{ modalidad: string; cantidad: number }>;
+    porModalidad: { modalidad: string; cantidad: number }[];
   };
   clientes: {
     atendidosHoy: number; nuevosHoy: number;
-    topGasto: Array<{ clienteId: string; nombre: string; totalGastado: string; cantidadVentas: number }>;
+    topGasto: { clienteId: string; nombre: string; totalGastado: string; cantidadVentas: number }[];
   };
   ganancias: {
     ventasNetas: string; costoConsumoInventario: string; margenBrutoEstimado: string; nota: string;
   };
   caja: {
     entradas: string; salidas: string;
-    gastosPorCategoria: Array<{ categoria: string; total: string }>;
+    gastosPorCategoria: { categoria: string; total: string }[];
     turnos: {
       total: number; abiertos: number; cerrados: number;
       fondoInicial: string; efectivoEsperado: string; efectivoContado: string; diferencia: string;
     };
   };
   inventario: {
-    movimientosPorTipo: Array<{ tipo: string; cantidad: string; costoTotal: string }>;
-    topArticulos: Array<{ articuloId: string; nombre: string; costoTotalMovido: string }>;
+    movimientosPorTipo: { tipo: string; cantidad: string; costoTotal: string }[];
+    topArticulos: { articuloId: string; nombre: string; costoTotalMovido: string }[];
   };
   reservaciones: {
-    porEstado: Array<{ estado: string; cantidad: number }>;
-    llevadasACabo: Array<{ id: string; nombreContacto: string; personas: number; inicio: string; estado: string }>;
+    porEstado: { estado: string; cantidad: number }[];
+    llevadasACabo: { id: string; nombreContacto: string; personas: number; inicio: string; estado: string }[];
   };
 }
 
@@ -70,7 +70,7 @@ export interface SalesReportSnapshot {
     cobrado: string; reembolsado: string; dineroEntrante: string; ordenesCerradas: number;
     ordenesCanceladas: number;
   };
-  porMetodoPago: Array<{ metodo: string; cobrado: string; reembolsado: string; neto: string; cantidad: number }>;
+  porMetodoPago: { metodo: string; cobrado: string; reembolsado: string; neto: string; cantidad: number }[];
   serieDiaria: SalesReportDay[];
 }
 
@@ -101,10 +101,10 @@ export interface InventoryReportSnapshot {
   sucursal: ReportingBranch; currency: string; periodo: ReportingPeriodo; generatedAt: string;
   resumen: {
     articulosConStock: number; valorTotalInventario: string;
-    movimientosPorTipo: Array<{ tipo: string; cantidad: string; costoTotal: string }>;
+    movimientosPorTipo: { tipo: string; cantidad: string; costoTotal: string }[];
   };
   stockActual: StockRow[];
-  topMovidos: Array<{ articuloId: string; nombre: string; costoTotalMovido: string }>;
+  topMovidos: { articuloId: string; nombre: string; costoTotalMovido: string }[];
   kardex: KardexLine[];
   kardexTruncado: boolean;
 }
@@ -116,7 +116,7 @@ export interface CashSessionRow {
   fondoInicial: string; efectivoEsperado: string; efectivoContado: string; diferencia: string;
   fuenteArqueo: 'ARQUEO_CAJA' | 'TURNO_CAJA' | 'SIN_DATOS';
   realizadoPor: string; notaArqueo: string;
-  porMetodoPago: Array<{ metodo: string; monto: string; cantidad: number }>;
+  porMetodoPago: { metodo: string; monto: string; cantidad: number }[];
   ingresos: string; egresos: string; gastosDelTurno: string;
 }
 export interface CashSessionReportSnapshot {

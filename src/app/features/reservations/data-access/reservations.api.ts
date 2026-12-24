@@ -4,7 +4,7 @@ import {inject,Injectable} from '@angular/core';
 import {map} from 'rxjs';
 import {gcSilentRequest} from '../../../core/http/api-context';
 import type {
- ReservationPage,ReservationSummary,ReservationDetail,AvailableTable,ReservationState,AvailabilityResult,
+ ReservationPage,ReservationSummary,ReservationDetail,ReservationState,AvailabilityResult,
  ReservationReminder,ReminderState
 } from './reservations.models';
 

@@ -6,7 +6,7 @@
 .rsv-card h2,.rsv-card h3{font-size:1.1rem;margin:0}
 .rsv-row,.rsv-actions,.rsv-toolbar{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 .rsv-row{justify-content:space-between}.rsv-toolbar{align-items:end}.rsv-toolbar>:first-child{flex:1 1 14rem}
-.rsv-field{display:grid;gap:.28rem;min-width:0;align-content:start}.rsv-field label{font-size:.88rem;font-weight:600}
+.rsv-field{display:grid;gap:.28rem;min-width:0;align-content:start}.rsv-field label,.rsv-label{font-size:.88rem;font-weight:600}
 .rsv-field input,.rsv-field select,.rsv-field textarea{width:100%;min-width:0;min-height:40px;padding:.42rem .65rem;border:1px solid var(--gc-outline);border-radius:.6rem;background:var(--gc-surface);color:var(--gc-on-surface);font:inherit}
 .rsv-field input:focus-visible,.rsv-field select:focus-visible,.rsv-field textarea:focus-visible{outline:2px solid var(--gc-primary);outline-offset:3px}
 .rsv-muted,.rsv-field small{font-size:.85rem;color:var(--gc-on-surface-variant)}

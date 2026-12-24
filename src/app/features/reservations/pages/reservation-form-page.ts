@@ -65,8 +65,8 @@ const operationKey=(kind:string)=>kind+':'+crypto.randomUUID();
     </div>
     @if(windowError()){<p class="rsv-alert" role="alert">{{windowError()}}</p>}
     @if(!isEdit){
-     <div class="rsv-field"><label>Estado inicial</label>
-      <div class="rsv-row">
+     <div class="rsv-field"><span class="rsv-label" id="rf-estado-label">Estado inicial</span>
+      <div class="rsv-row" role="radiogroup" aria-labelledby="rf-estado-label">
        <label><input type="radio" name="rf-estado" value="PENDIENTE"
         [checked]="estadoInicial()==='PENDIENTE'" (change)="estadoInicial.set('PENDIENTE');markDirty()"/> Pendiente</label>
        <label><input type="radio" name="rf-estado" value="CONFIRMADA"
