@@ -2,7 +2,7 @@ import {Component,computed,input,output} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import type {CatalogProjectedItem} from '../../catalog/data-access/catalog.models';
 import type {KitchenTicket,OrderLineModifier,OrderState,TicketState} from '../data-access/orders.models';
-import {kitchenReadyAt,kitchenStage,modeText,money,plural,qtyText,statusText,tableLabel} from '../data-access/orders.helpers';
+import {elapsedText,kitchenReadyAt,kitchenStage,modeText,money,plural,qtyText,statusText,tableLabel} from '../data-access/orders.helpers';
 import type {PosCartEntry} from './pos-cart.models';
 import {parseApiDecimal} from '../../../shared/formatting';
 
@@ -126,7 +126,7 @@ export class GcOrderStatus{
   <small class="ord-ticket-time">
    @if(ticket().estado==='LISTA'){Lista desde {{readyAt()|date:'HH:mm'}}}
    @else {Pedido recibido {{ticket().enviadaEn|date:'HH:mm'}}}
-   · Hace {{ageMinutes()}} min
+   · Hace {{age()}}
   </small>
   <div class="ord-ticket-items">
    @for(line of ticket().comandaLineasComoComanda;track line.id){
@@ -154,9 +154,9 @@ export class GcKitchenTicket{
   const table=order?.ocupacionMesa?.mesa;
   return table?.numero?tableLabel(table):order?modeText(order.modalidad):'Sin mesa';
  });
- protected readonly ageMinutes=computed(()=>{
+ protected readonly age=computed(()=>{
   const ts=Date.parse(this.ticket().enviadaEn);
-  return Number.isFinite(ts)?Math.max(0,Math.floor((this.now()-ts)/60000)):0;
+  return elapsedText(Number.isFinite(ts)?Math.max(0,Math.floor((this.now()-ts)/60000)):0);
  });
  readonly open=output<void>();
  protected readonly qtyText=qtyText;

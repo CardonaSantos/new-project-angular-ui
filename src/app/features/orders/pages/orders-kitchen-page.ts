@@ -88,6 +88,20 @@ import {
           (valueChange)="changeLimit($event)"
         />
       </div>
+      <label class="ord-kitchen-search" for="kitchen-search">
+        Buscar en comandas
+        <input
+          id="kitchen-search"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="80"
+          placeholder="Cliente, mesa, pedido, producto o nota"
+          [value]="search()"
+          (input)="typeSearch($any($event.target).value)"
+          (keyup.enter)="applySearch()"
+        />
+      </label>
       <div class="ord-kitchen-tabs" role="group" aria-label="Mostrar comandas">
         <button
           type="button"
@@ -192,11 +206,7 @@ import {
         } @empty {
           @if (!busy() && !error()) {
             <p class="ord-empty">
-              {{
-                view() === 'active'
-                  ? 'No hay comandas pendientes de preparación.'
-                  : 'No hay comandas con estos filtros.'
-              }}
+              {{ emptyText() }}
             </p>
           }
         }
@@ -380,6 +390,10 @@ export class GcOrdersKitchenPage {
   );
   protected readonly branchId = signal('');
   protected readonly stationId = signal('');
+  protected readonly search = signal('');
+  /** What the board is filtered by; follows `search` once the person stops typing. */
+  protected readonly appliedSearch = signal('');
+  private searchTimer?: ReturnType<typeof setTimeout>;
   protected readonly view = signal<'active' | 'ready' | 'delivered' | 'cancelled' | 'all'>(
     'active',
   );
@@ -412,6 +426,17 @@ export class GcOrdersKitchenPage {
   protected readonly modeText = modeText;
   protected readonly tableLabel = tableLabel;
   protected readonly stage = kitchenStage;
+  protected readonly emptyText = computed(() => {
+    const term = this.appliedSearch();
+    if (!term)
+      return this.view() === 'active'
+        ? 'No hay comandas pendientes de preparación.'
+        : 'No hay comandas con estos filtros.';
+    // The counters are filtered too, so they say where else to look.
+    return this.view() === 'cancelled'
+      ? `Sin coincidencias con «${term}» en canceladas.`
+      : `Sin coincidencias con «${term}» en esta pestaña. Los contadores de arriba indican en cuál están.`;
+  });
   private cursor = '';
   private querying = false;
   private generation = 0;
@@ -426,6 +451,7 @@ export class GcOrdersKitchenPage {
           this.branchId.set(b);
           this.cursor = '';
           this.stationId.set('');
+          this.resetSearch();
           this.page.set(1);
           this.tickets.set([]);
           this.selected.set(null);
@@ -453,12 +479,31 @@ export class GcOrdersKitchenPage {
       if (this.branchId() && !this.busy()) void this.poll();
     });
     this.destroyRef.onDestroy(unlisten);
+    this.destroyRef.onDestroy(() => clearTimeout(this.searchTimer));
   }
   protected setView(v: 'active' | 'ready' | 'delivered' | 'cancelled' | 'all') {
     if (v === this.view()) return;
     this.view.set(v);
     this.page.set(1);
     void this.reload();
+  }
+  protected typeSearch(value: string) {
+    this.search.set(value);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.applySearch(), 350);
+  }
+  protected applySearch() {
+    clearTimeout(this.searchTimer);
+    const term = this.search().trim();
+    if (term === this.appliedSearch()) return;
+    this.appliedSearch.set(term);
+    this.page.set(1);
+    void this.reload();
+  }
+  private resetSearch() {
+    clearTimeout(this.searchTimer);
+    this.search.set('');
+    this.appliedSearch.set('');
   }
   protected changeLimit(v: string) {
     const n = Number(v);
@@ -482,6 +527,7 @@ export class GcOrdersKitchenPage {
     this.branchId.set(id);
     this.cursor = '';
     this.stationId.set('');
+    this.resetSearch();
     this.page.set(1);
     this.tickets.set([]);
     this.selected.set(null);
@@ -504,6 +550,7 @@ export class GcOrdersKitchenPage {
       const base = {
         sucursalId: branch,
         estacionId: this.stationId() || undefined,
+        search: this.appliedSearch() || undefined,
         page: this.page(),
         limit: this.limit(),
       };

@@ -77,7 +77,7 @@ export interface KitchenTicket{
 }
 export interface OrderListQuery{sucursalId:string;estado?:OrderState;modalidad?:OrderMode;search?:string;
  clienteId?:string;page?:number;limit?:number}
-export interface TicketListQuery{sucursalId:string;estacionId?:string;estado?:TicketState;page?:number;limit?:number}
+export interface TicketListQuery{sucursalId:string;estacionId?:string;estado?:TicketState;search?:string;page?:number;limit?:number}
 export interface OrderQuoteLine{
  varianteId:string;nombre:string;cantidad:string;precioUnitario:string;subtotal:string;
  descuento:string;total:string;modificadores:{id:string;nombre:string;recargo:string}[];
@@ -111,7 +111,7 @@ export interface WorkOrder{
 }
 export type KitchenQueueView='ACTIVAS'|'PARA_ENTREGAR'|'ENTREGADAS'|'TODAS';
 export interface KitchenQueueQuery{
- sucursalId:string;estacionId?:string;vista:KitchenQueueView;page?:number;limit?:number;
+ sucursalId:string;estacionId?:string;vista:KitchenQueueView;search?:string;page?:number;limit?:number;
 }
 export interface KitchenQueueResponse extends Page<KitchenTicket>{
  totals:{pending:number;preparing:number;readyToDeliver:number;delivered:number};

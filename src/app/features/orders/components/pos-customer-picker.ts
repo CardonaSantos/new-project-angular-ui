@@ -4,7 +4,9 @@ export interface PosCustomer{id:string;nombre:string}
 /** Typed at the till; the server creates it together with the order. */
 export interface PosNewCustomer{nombre:string;telefono:string}
 
-const comparable=(value:string)=>value.trim().replace(/\s+/g,' ').toLocaleLowerCase('es');
+/** The same person however the accent was typed; the ñ stays, «Peña» is not «Pena». */
+const comparable=(value:string)=>value.trim().replace(/\s+/g,' ').normalize('NFD')
+ .replace(/[\u0300-\u0302\u0308]/g,'').normalize('NFC').toLocaleLowerCase('es');
 
 /**
  * POS-only customer field: type a name, tap a match or add it. Presentational — the page

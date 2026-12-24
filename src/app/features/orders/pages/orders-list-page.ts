@@ -33,9 +33,9 @@ import {money,modeText} from '../data-access/orders.helpers';
    </div>
    <div class="ord-filter-grid ord-order-filters">
     <div class="ord-search-action">
-     <label for="order-search">Buscar por cliente, mesa o número
+     <label for="order-search">Buscar por cliente, mesa, número o nota
       <input id="order-search" type="search" [value]="search()" (input)="search.set($any($event.target).value)"
-       (keyup.enter)="apply()" placeholder="Ej. Julio, mesa 3" maxlength="100" [disabled]="busy()"/>
+       (keyup.enter)="apply()" placeholder="Ej. jose, mesa 3 terraza" maxlength="100" [disabled]="busy()"/>
      </label>
      <button type="button" class="ord-primary" (click)="apply()" [disabled]="busy()">Buscar</button>
     </div>
