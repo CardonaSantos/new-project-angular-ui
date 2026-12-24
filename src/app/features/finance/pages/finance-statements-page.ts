@@ -76,20 +76,20 @@ const bankDate=(value:string)=>formatCalendarDate(value.slice(0,10));
      <button gcButton variant="outline" type="button" (click)="closeImport()">Cancelar</button></div>
     @for(row of importRows();track $index){
      <div class="fin-import-row">
-      <div class="fin-field"><label>Clave externa</label>
-       <input [value]="row.claveExterna" (input)="setRow($index,'claveExterna',$any($event.target).value)" maxlength="160"/>
+      <div class="fin-field"><label [for]="'fin-import-key-'+$index">Clave externa</label>
+       <input [id]="'fin-import-key-'+$index" [value]="row.claveExterna" (input)="setRow($index,'claveExterna',$any($event.target).value)" maxlength="160"/>
       </div>
-      <div class="fin-field"><label>Fecha</label>
-       <input type="date" [value]="row.fecha" (input)="setRow($index,'fecha',$any($event.target).value)"/>
+      <div class="fin-field"><label [for]="'fin-import-date-'+$index">Fecha</label>
+       <input [id]="'fin-import-date-'+$index" type="date" [value]="row.fecha" (input)="setRow($index,'fecha',$any($event.target).value)"/>
       </div>
-      <div class="fin-field"><label>Monto</label>
-       <input [value]="row.monto" (input)="setRow($index,'monto',$any($event.target).value)" placeholder="0.00"/>
+      <div class="fin-field"><label [for]="'fin-import-amount-'+$index">Monto</label>
+       <input [id]="'fin-import-amount-'+$index" [value]="row.monto" (input)="setRow($index,'monto',$any($event.target).value)" placeholder="0.00"/>
       </div>
-      <div class="fin-field"><label>Referencia</label>
-       <input [value]="row.referencia" (input)="setRow($index,'referencia',$any($event.target).value)" maxlength="160"/>
+      <div class="fin-field"><label [for]="'fin-import-reference-'+$index">Referencia</label>
+       <input [id]="'fin-import-reference-'+$index" [value]="row.referencia" (input)="setRow($index,'referencia',$any($event.target).value)" maxlength="160"/>
       </div>
-      <div class="fin-field"><label>Descripción</label>
-       <input [value]="row.descripcion" (input)="setRow($index,'descripcion',$any($event.target).value)" maxlength="500"/>
+      <div class="fin-field"><label [for]="'fin-import-description-'+$index">Descripción</label>
+       <input [id]="'fin-import-description-'+$index" [value]="row.descripcion" (input)="setRow($index,'descripcion',$any($event.target).value)" maxlength="500"/>
       </div>
       <button type="button" gcButton variant="outline" [disabled]="importRows().length<=1" (click)="removeRow($index)">Quitar</button>
      </div>
@@ -224,7 +224,6 @@ export class GcFinanceStatementsPage {
  }
  private async load(){
   const f=this.url.filters(),cuentaFinancieraId=this.cuentaId(),estado=(this.estado()||undefined) as FinanceBankLineState|undefined;
-  const zone=this.zone();
   await this.page.load(async()=>{
    const r=await firstValueFrom(this.api.bankStatements({sucursalId:f.sucursalId,cuentaFinancieraId,estado,page:f.page,limit:f.limit}));
    return {total:r.meta.total,rows:r.data.map(x=>({id:x.id,fecha:bankDate(x.fecha),monto:formatCurrency(x.monto),

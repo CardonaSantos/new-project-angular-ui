@@ -125,20 +125,20 @@ const ORDER_STATE_LABEL:Record<CustomerOrderState,string>={
        }
       }@else{
        <div class="cus-grid">
-        <div class="cus-field"><label>Alias</label>
-         <input [value]="eAlias()" (input)="eAlias.set($any($event.target).value)" maxlength="100"/>
+        <div class="cus-field"><label for="cus-edit-alias">Alias</label>
+         <input id="cus-edit-alias" [value]="eAlias()" (input)="eAlias.set($any($event.target).value)" maxlength="100"/>
         </div>
-        <div class="cus-field"><label>Dirección</label>
-         <input [value]="eDireccion()" (input)="eDireccion.set($any($event.target).value)" maxlength="500"/>
+        <div class="cus-field"><label for="cus-edit-address">Dirección</label>
+         <input id="cus-edit-address" [value]="eDireccion()" (input)="eDireccion.set($any($event.target).value)" maxlength="500"/>
         </div>
-        <div class="cus-field"><label>Referencia</label>
-         <input [value]="eReferencia()" (input)="eReferencia.set($any($event.target).value)" maxlength="500"/>
+        <div class="cus-field"><label for="cus-edit-reference">Referencia</label>
+         <input id="cus-edit-reference" [value]="eReferencia()" (input)="eReferencia.set($any($event.target).value)" maxlength="500"/>
         </div>
-        <div class="cus-field"><label>Latitud</label>
-         <input [value]="eLatitud()" (input)="eLatitud.set($any($event.target).value)" placeholder="Ej. 14.6349"/>
+        <div class="cus-field"><label for="cus-edit-latitude">Latitud</label>
+         <input id="cus-edit-latitude" [value]="eLatitud()" (input)="eLatitud.set($any($event.target).value)" placeholder="Ej. 14.6349"/>
         </div>
-        <div class="cus-field"><label>Longitud</label>
-         <input [value]="eLongitud()" (input)="eLongitud.set($any($event.target).value)" placeholder="Ej. -90.5069"/>
+        <div class="cus-field"><label for="cus-edit-longitude">Longitud</label>
+         <input id="cus-edit-longitude" [value]="eLongitud()" (input)="eLongitud.set($any($event.target).value)" placeholder="Ej. -90.5069"/>
         </div>
        </div>
        @if(addressError()){<p class="cus-alert" role="alert">{{addressError()}}</p>}
@@ -153,20 +153,20 @@ const ORDER_STATE_LABEL:Record<CustomerOrderState,string>={
     @if(addingAddress()){
      <div class="cus-address-card">
       <div class="cus-grid">
-       <div class="cus-field"><label>Alias</label>
-        <input [value]="eAlias()" (input)="eAlias.set($any($event.target).value)" maxlength="100"/>
+       <div class="cus-field"><label for="cus-new-alias">Alias</label>
+        <input id="cus-new-alias" [value]="eAlias()" (input)="eAlias.set($any($event.target).value)" maxlength="100"/>
        </div>
-       <div class="cus-field"><label>Dirección</label>
-        <input [value]="eDireccion()" (input)="eDireccion.set($any($event.target).value)" maxlength="500"/>
+       <div class="cus-field"><label for="cus-new-address">Dirección</label>
+        <input id="cus-new-address" [value]="eDireccion()" (input)="eDireccion.set($any($event.target).value)" maxlength="500"/>
        </div>
-       <div class="cus-field"><label>Referencia</label>
-        <input [value]="eReferencia()" (input)="eReferencia.set($any($event.target).value)" maxlength="500"/>
+       <div class="cus-field"><label for="cus-new-reference">Referencia</label>
+        <input id="cus-new-reference" [value]="eReferencia()" (input)="eReferencia.set($any($event.target).value)" maxlength="500"/>
        </div>
-       <div class="cus-field"><label>Latitud</label>
-        <input [value]="eLatitud()" (input)="eLatitud.set($any($event.target).value)" placeholder="Ej. 14.6349"/>
+       <div class="cus-field"><label for="cus-new-latitude">Latitud</label>
+        <input id="cus-new-latitude" [value]="eLatitud()" (input)="eLatitud.set($any($event.target).value)" placeholder="Ej. 14.6349"/>
        </div>
-       <div class="cus-field"><label>Longitud</label>
-        <input [value]="eLongitud()" (input)="eLongitud.set($any($event.target).value)" placeholder="Ej. -90.5069"/>
+       <div class="cus-field"><label for="cus-new-longitude">Longitud</label>
+        <input id="cus-new-longitude" [value]="eLongitud()" (input)="eLongitud.set($any($event.target).value)" placeholder="Ej. -90.5069"/>
        </div>
       </div>
       @if(addressError()){<p class="cus-alert" role="alert">{{addressError()}}</p>}
