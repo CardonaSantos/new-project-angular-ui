@@ -15,6 +15,9 @@ export const openTableOrders=(table:TableRecord)=>
  (table.ocupacion?.ordenesComoOcupacionMesa??[]).filter(order=>order.estado==='ABIERTA');
 export const modeText=(v:OrderMode)=>modeLabel(v);
 /** «1 línea», «2 líneas». */
+/** Table numbers repeat between rooms, so the room goes with the number. */
+export const tableLabel=(mesa:{numero:string;sala?:{nombre:string}|null})=>
+ 'Mesa '+mesa.numero+(mesa.sala?.nombre?' · '+mesa.sala.nombre:'');
 export const plural=(count:number,one:string,many:string)=>count+' '+(count===1?one:many);
 /** Short label for printed slips: what the kitchen needs to know at a glance. */
 export const ticketModeText=(v:OrderMode)=>

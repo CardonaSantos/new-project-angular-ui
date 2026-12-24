@@ -10,6 +10,22 @@
 
   handle {
     root * /srv
+
+    # Without Cache-Control a browser may keep index.html for hours and go on running the
+    # previous release. Everything is revalidated (a cheap 304 when unchanged) except build
+    # outputs, whose names carry a content hash. `file` keeps a chunk of an old release,
+    # which falls back to index.html, from being cached as if it were that chunk.
+    @hashed {
+      path_regexp -[A-Za-z0-9_-]{8}\.(js|css)$
+      file
+    }
+    @unhashed not {
+      path_regexp -[A-Za-z0-9_-]{8}\.(js|css)$
+      file
+    }
+    header @hashed Cache-Control "public, max-age=31536000, immutable"
+    header @unhashed Cache-Control no-cache
+
     try_files {path} /index.html
     file_server
   }
