@@ -27,6 +27,7 @@ import {
   ingredientShortageMarker,
   kitchenStage,
   modeText,
+  tableLabel,
   operationKey,
   orderFriendlyError,
   qtyText,
@@ -249,8 +250,8 @@ import {
           <span
             ><strong>Atención:</strong>
             {{ ticket.orden ? modeText(ticket.orden.modalidad) : 'Sin definir' }}
-            @if (ticket.orden?.ocupacionMesa?.mesa?.numero) {
-              · Mesa {{ ticket.orden?.ocupacionMesa?.mesa?.numero }}
+            @if (ticket.orden?.ocupacionMesa?.mesa; as table) {
+              · {{ tableLabel(table) }}
             }
           </span>
           @if (ticket.orden?.cliente) {
@@ -409,6 +410,7 @@ export class GcOrdersKitchenPage {
   protected readonly partial = signal<Record<string, string>>({});
   protected readonly qtyText = qtyText;
   protected readonly modeText = modeText;
+  protected readonly tableLabel = tableLabel;
   protected readonly stage = kitchenStage;
   private cursor = '';
   private querying = false;

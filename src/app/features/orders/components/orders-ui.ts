@@ -2,7 +2,7 @@ import {Component,computed,input,output} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import type {CatalogProjectedItem} from '../../catalog/data-access/catalog.models';
 import type {KitchenTicket,OrderLineModifier,OrderState,TicketState} from '../data-access/orders.models';
-import {kitchenReadyAt,kitchenStage,modeText,money,plural,qtyText,statusText} from '../data-access/orders.helpers';
+import {kitchenReadyAt,kitchenStage,modeText,money,plural,qtyText,statusText,tableLabel} from '../data-access/orders.helpers';
 import type {PosCartEntry} from './pos-cart.models';
 import {parseApiDecimal} from '../../../shared/formatting';
 
@@ -151,8 +151,8 @@ export class GcKitchenTicket{
  /** The table when there is one; otherwise how the order leaves the kitchen. */
  protected readonly place=computed(()=>{
   const order=this.ticket().orden;
-  const table=order?.ocupacionMesa?.mesa?.numero;
-  return table?'Mesa '+table:order?modeText(order.modalidad):'Sin mesa';
+  const table=order?.ocupacionMesa?.mesa;
+  return table?.numero?tableLabel(table):order?modeText(order.modalidad):'Sin mesa';
  });
  protected readonly ageMinutes=computed(()=>{
   const ts=Date.parse(this.ticket().enviadaEn);

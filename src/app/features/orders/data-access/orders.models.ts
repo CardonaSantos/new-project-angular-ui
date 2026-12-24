@@ -69,7 +69,7 @@ export interface KitchenTicket{
  id:string;numero:string;estado:TicketState;estacionId:string;ordenId:string;enviadaEn:string;
  estacion?:{id:string;nombre:string;ubicacionConsumoId:string|null};
  orden?:{id:string;numero:string;modalidad:OrderMode;estado:OrderState;observaciones:string|null;
-  ocupacionMesa?:{mesa:{numero:string}}|null;cliente?:OrderCustomer|null};
+  ocupacionMesa?:{mesa:{numero:string;sala?:{nombre:string}|null}}|null;cliente?:OrderCustomer|null};
  comandaLineasComoComanda:KitchenLine[];
  // Direct-sale lines on the same order (no prep needed) — only present on the single-ticket
  // detail() response, not on list()/queue() rows, so it's optional here.

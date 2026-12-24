@@ -51,6 +51,9 @@ import {canShareFiles,sharePdf} from '../printing/share-pdf.helpers';
      }
      @if(data.orden?.ocupacionMesa?.mesa?.numero){
       <div><span>Mesa</span><strong>{{data.orden?.ocupacionMesa?.mesa?.numero}}</strong></div>
+      @if(data.orden?.ocupacionMesa?.mesa?.sala?.nombre){
+       <div><span>Sala</span><strong>{{data.orden?.ocupacionMesa?.mesa?.sala?.nombre}}</strong></div>
+      }
      }
      @if(data.orden?.cliente){
       <div><span>Cliente</span><strong>{{data.orden?.cliente?.nombre}}</strong></div>

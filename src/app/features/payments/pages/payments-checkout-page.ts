@@ -34,7 +34,7 @@ import {parseApiDecimal} from '../../../shared/formatting';
  @if(order();as o){
   <div class="pay-checkout-layout">
    <section class="ord-card pay-checkout-main">
-    <div class="ord-heading"><h2>Cuenta de {{o.modalidad==='MESA'?'mesa '+(o.ocupacionMesa?.mesa?.numero??''):'pedido'}}</h2>
+    <div class="ord-heading"><h2>Cuenta de {{o.modalidad==='MESA'?'mesa '+(o.ocupacionMesa?.mesa?.numero??''):'pedido'}}@if(o.ocupacionMesa?.mesa?.sala?.nombre;as room){ · {{room}}}</h2>
      <span class="ord-status">{{o.estado==='ABIERTA'?'Abierta':o.estado==='CERRADA'?'Finalizada':'Cancelada'}}</span>
     </div>
     <div class="pay-summary">

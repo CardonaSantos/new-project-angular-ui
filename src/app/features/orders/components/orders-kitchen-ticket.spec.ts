@@ -19,6 +19,10 @@ describe('Cocina: quién, dónde y observaciones en la tarjeta',()=>{
   expect(host.querySelector('.ord-ticket-who')?.textContent).toContain('Julio Pérez');
   expect(host.querySelector('.ord-ticket-note')?.textContent).toContain('Sin azúcar');
  });
+ it('names the room, because both rooms have a table with the same number',()=>{
+  const host=render({modalidad:'MESA',ocupacionMesa:{mesa:{numero:'2',sala:{nombre:'Coffee'}}}});
+  expect(host.querySelector('.ord-ticket-who')?.textContent).toContain('Mesa 2 · Coffee');
+ });
  it('says how the order leaves when there is no table, and adds no empty note',()=>{
   const host=render({modalidad:'PARA_LLEVAR'});
   expect(host.querySelector('.ord-ticket-who')?.textContent).toContain('Para llevar');
