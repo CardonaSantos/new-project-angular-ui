@@ -26,7 +26,7 @@ export interface CreateOrderInput{
  // de la Entrega en la misma transacción que la orden (ver OrderStore.createCoreTx).
  direccionTexto?:string;referenciaDireccion?:string;telefonoContacto?:string;repartidorId?:string;
 }
-export interface AddLinesInput{lineas:OrderLineInput[];enviarCocina?:boolean;claveOperacion:string}
+export interface AddLinesInput{lineas:OrderLineInput[];enviarCocina?:boolean;observaciones?:string;claveOperacion:string}
 export interface EditLineInput extends Partial<Omit<OrderLineInput,'varianteId'>>{claveOperacion:string}
 export interface OrderCustomer{id:string;nombre:string;telefono?:string|null}
 export interface OrderSummary{

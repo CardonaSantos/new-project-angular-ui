@@ -2,7 +2,7 @@ import {Component,computed,input,output} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import type {CatalogProjectedItem} from '../../catalog/data-access/catalog.models';
 import type {KitchenTicket,OrderLineModifier,OrderState,TicketState} from '../data-access/orders.models';
-import {kitchenReadyAt,kitchenStage,money,qtyText,statusText} from '../data-access/orders.helpers';
+import {kitchenReadyAt,kitchenStage,modeText,money,plural,qtyText,statusText} from '../data-access/orders.helpers';
 import type {PosCartEntry} from './pos-cart.models';
 import {parseApiDecimal} from '../../../shared/formatting';
 
@@ -50,7 +50,7 @@ export class GcPosProduct {
 @Component({
  selector:'gc-pos-cart',template:`
  <section class="ord-cart" aria-label="Productos por agregar">
-  <h2>Pedido actual <small>{{units()}} unidades · {{items().length}} líneas</small></h2>
+  <h2>Pedido actual <small>{{plural(units(),'unidad','unidades')}} · {{plural(items().length,'línea','líneas')}}</small></h2>
   <div class="ord-cart-lines">
    @for(item of items();track item.key){
     <div class="ord-cart-item">
@@ -80,6 +80,7 @@ export class GcPosCart{
  readonly disabled=input(false);
  readonly quantity=output<{key:string;delta:number}>();
  readonly remove=output<string>();
+ protected readonly plural=plural;
  protected readonly units=computed(()=>this.items().reduce((sum,item)=>sum+item.quantity,0));
  protected readonly lineTotal=(item:PosCartEntry)=>money(
   parseApiDecimal(item.price).mul(item.quantity).minus(parseApiDecimal(item.discount||'0')).toFixed(2),
@@ -114,9 +115,14 @@ export class GcOrderStatus{
      [class.ord-ticket-badge--cancelled]="stage().kind==='cancelled'"
      [class.ord-ticket-badge--working]="stage().kind==='working'">{{stage().label}}</span>
   </div>
-  <small>{{ticket().estacion?.nombre??'Cocina'}} · {{ticket().orden?.ocupacionMesa?.mesa?.numero?
-    'Mesa '+ticket().orden?.ocupacionMesa?.mesa?.numero:'Sin mesa'}}
-   @if(ticket().orden?.cliente){ · {{ticket().orden?.cliente?.nombre}}}</small>
+  <div class="ord-ticket-who">
+   <strong>{{place()}}</strong>
+   @if(ticket().orden?.cliente;as client){<span>{{client.nombre}}</span>}
+  </div>
+  <small>{{ticket().estacion?.nombre??'Cocina'}}</small>
+  @if(ticket().orden?.observaciones;as note){
+   <p class="ord-ticket-note"><strong>Observaciones:</strong> {{note}}</p>
+  }
   <small class="ord-ticket-time">
    @if(ticket().estado==='LISTA'){Lista desde {{readyAt()|date:'HH:mm'}}}
    @else {Pedido recibido {{ticket().enviadaEn|date:'HH:mm'}}}
@@ -142,6 +148,12 @@ export class GcOrderStatus{
 export class GcKitchenTicket{
  readonly ticket=input.required<KitchenTicket>();
  readonly now=input(Date.now());
+ /** The table when there is one; otherwise how the order leaves the kitchen. */
+ protected readonly place=computed(()=>{
+  const order=this.ticket().orden;
+  const table=order?.ocupacionMesa?.mesa?.numero;
+  return table?'Mesa '+table:order?modeText(order.modalidad):'Sin mesa';
+ });
  protected readonly ageMinutes=computed(()=>{
   const ts=Date.parse(this.ticket().enviadaEn);
   return Number.isFinite(ts)?Math.max(0,Math.floor((this.now()-ts)/60000)):0;

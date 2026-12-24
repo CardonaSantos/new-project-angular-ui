@@ -22,7 +22,10 @@ import {parseApiDecimal} from '../../../shared/formatting';
  <main class="ord-page pay-page pay-checkout-compact">
  <gc-payments-nav/>
  <div class="ord-heading pay-heading">
-  <div><a routerLink="/orders/list">← Pedidos</a><h1>Cobrar pedido {{order()?.numero??''}}</h1></div>
+  <div><a routerLink="/orders/list">← Pedidos</a>
+   @if(order()?.cliente;as client){<h1>Cobrar · {{client.nombre}}</h1><p class="ord-muted">Pedido {{order()?.numero}}</p>}
+   @else{<h1>Cobrar pedido {{order()?.numero??''}}</h1>}
+  </div>
   <button type="button" (click)="load()" [disabled]="loading()||working()">Actualizar</button>
  </div>
  @if(error()){<p class="ord-alert" role="alert">{{error()}}</p>}
@@ -34,7 +37,6 @@ import {parseApiDecimal} from '../../../shared/formatting';
     <div class="ord-heading"><h2>Cuenta de {{o.modalidad==='MESA'?'mesa '+(o.ocupacionMesa?.mesa?.numero??''):'pedido'}}</h2>
      <span class="ord-status">{{o.estado==='ABIERTA'?'Abierta':o.estado==='CERRADA'?'Finalizada':'Cancelada'}}</span>
     </div>
-    @if(o.cliente){<p class="ord-muted">Cliente: <strong>{{o.cliente.nombre}}</strong></p>}
     <div class="pay-summary">
      <div><small>Total del pedido</small><strong>{{money(o.total)}}</strong></div>
      <div><small>Por cobrar</small><strong>{{money(totalPending())}}</strong></div>
