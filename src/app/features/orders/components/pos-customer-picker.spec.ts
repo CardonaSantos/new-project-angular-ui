@@ -26,6 +26,18 @@ describe('POS: cliente dentro de la orden',()=>{
   host.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
   expect(picked).toEqual(['c1']);
  });
+ it('treats a name typed without its accent as the same customer',()=>{
+  const {fixture,host}=render({query:'andres lopez',results:[{id:'c1',nombre:'Andrés López'}]});
+  const picked:string[]=[];
+  fixture.componentInstance.picked.subscribe(customer=>picked.push(customer.id));
+  expect(host.querySelector('.ord-customer-add')).toBeNull();
+  host.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+  expect(picked).toEqual(['c1']);
+ });
+ it('keeps the ñ apart: it is another surname',()=>{
+  const {host}=render({query:'Ana Pena',results:[{id:'c1',nombre:'Ana Peña'}]});
+  expect(host.querySelector('.ord-customer-add')).not.toBeNull();
+ });
  it('waits for the search before offering to add',()=>{
   const {host}=render({query:'Julio',loading:true});
   expect(host.querySelector('.ord-customer-add')).toBeNull();

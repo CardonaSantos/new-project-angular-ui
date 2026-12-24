@@ -7,6 +7,14 @@ export const money=(value:string,currency='GTQ')=>{
  try{return currency==='GTQ'||currency==='USD'?formatCurrency(value,currency):value+' '+currency}
  catch{return value+' '+currency}
 };
+/** Waiting time as people say it: «45 min», «2 h 5 min», «1 d 23 h». */
+export const elapsedText=(minutes:number)=>{
+ if(minutes<60)return minutes+' min';
+ const [size,unit,rest,restUnit]=minutes<1440
+  ?[60,' h',minutes%60,' min'] as const
+  :[1440,' d',Math.floor(minutes%1440/60),' h'] as const;
+ return Math.floor(minutes/size)+unit+(rest?' '+rest+restUnit:'');
+};
 export const qtyText=(value:string)=>{
  try{return formatDecimal(value,{maximumFractionDigits:3})}catch{return value}
 };

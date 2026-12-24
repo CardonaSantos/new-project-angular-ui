@@ -568,6 +568,7 @@ gc-kitchen-ticket{display:block;min-width:0}
 .ord-management[open]>summary{margin-bottom:.8rem}
 .ord-management h2{margin:.55rem 0}
 .ord-kitchen-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem .9rem;align-items:end}
+.ord-kitchen-search{display:grid;gap:.25rem;margin-top:.6rem;min-width:0}
 .ord-kitchen-filters>*{min-width:0}
 .ord-kitchen-tabs{display:flex;align-items:center;gap:.35rem;overflow-x:auto;min-width:0;
  padding:.6rem 0 .35rem;scrollbar-width:thin}
